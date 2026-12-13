@@ -18,7 +18,10 @@ export default class DropdownElement {
     ) {
         // create element
         const dropdownElement = document.createElement("li");
+        dropdownElement.setAttribute("role", "none");
         const buttonElement = document.createElement("button");
+        buttonElement.type = "button";
+        buttonElement.setAttribute("role", "menuitem");
         dropdownElement.appendChild(buttonElement);
 
         buttonElement.className = "dropdownItem";

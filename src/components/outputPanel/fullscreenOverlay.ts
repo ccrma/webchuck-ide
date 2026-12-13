@@ -9,6 +9,7 @@
 //-----------------------------------------------------------
 
 import { visual } from "@/host";
+import Console from "@/components/outputPanel/console";
 
 export default class FullscreenOverlay {
     // DOM references
@@ -27,9 +28,6 @@ export default class FullscreenOverlay {
     private static reparentedElement: HTMLElement | null = null;
     private static previousFocus: HTMLElement | null = null;
 
-    // Toolbar hidden — hides toolbar entirely
-    static toolbarHidden: boolean = false;
-
     // Mouse idle timer for auto-hiding toolbar
     private static idleTimer: ReturnType<typeof setTimeout> | null = null;
     private static readonly IDLE_TIMEOUT = 3000;
@@ -37,6 +35,7 @@ export default class FullscreenOverlay {
     // Bound event handlers (for clean removal)
     private static boundOnKeyDown: (e: KeyboardEvent) => void;
     private static boundOnMouseMove: (e: MouseEvent) => void;
+    private static boundOnPointerDown: () => void;
     private static boundOnResize: () => void;
     private static boundOnFullscreenChange: () => void;
 
@@ -60,15 +59,21 @@ export default class FullscreenOverlay {
         FullscreenOverlay.fullscreenButton =
             document.querySelector<HTMLButtonElement>("#fullscreenToggleBtn")!;
 
-        // Load toolbar toggle from localStorage
-        FullscreenOverlay.toolbarHidden =
-            localStorage.getItem("toolbarHidden") === "true";
+        // Hide browser fullscreen toggle when unsupported (e.g. iOS Safari)
+        if (!FullscreenOverlay.supportsFullscreen()) {
+            FullscreenOverlay.fullscreenButton.classList.add("hidden");
+            FullscreenOverlay.toolbar
+                .querySelector<HTMLElement>(".fullscreen-divider")
+                ?.classList.add("hidden");
+        }
 
         // Bind event handlers
         FullscreenOverlay.boundOnKeyDown =
             FullscreenOverlay.onKeyDown.bind(FullscreenOverlay);
         FullscreenOverlay.boundOnMouseMove =
             FullscreenOverlay.onMouseMove.bind(FullscreenOverlay);
+        FullscreenOverlay.boundOnPointerDown =
+            FullscreenOverlay.onPointerDown.bind(FullscreenOverlay);
         FullscreenOverlay.boundOnResize =
             FullscreenOverlay.onResize.bind(FullscreenOverlay);
         FullscreenOverlay.boundOnFullscreenChange =
@@ -115,18 +120,18 @@ export default class FullscreenOverlay {
         FullscreenOverlay.overlay.dataset.source = source;
         FullscreenOverlay.overlay.classList.remove("hidden");
 
-        if (!FullscreenOverlay.toolbarHidden) {
-            FullscreenOverlay.toolbar.classList.remove("toolbar-hidden");
-            FullscreenOverlay.resetIdleTimer();
-        } else {
-            FullscreenOverlay.toolbar.classList.add("toolbar-hidden");
-        }
+        FullscreenOverlay.toolbar.classList.remove("toolbar-hidden");
+        FullscreenOverlay.resetIdleTimer();
 
         // Add global event listeners
         document.addEventListener("keydown", FullscreenOverlay.boundOnKeyDown);
         FullscreenOverlay.overlay.addEventListener(
             "mousemove",
             FullscreenOverlay.boundOnMouseMove
+        );
+        FullscreenOverlay.overlay.addEventListener(
+            "pointerdown",
+            FullscreenOverlay.boundOnPointerDown
         );
         window.addEventListener("resize", FullscreenOverlay.boundOnResize);
         document.addEventListener(
@@ -152,7 +157,7 @@ export default class FullscreenOverlay {
 
         // Exit browser fullscreen if active
         if (document.fullscreenElement) {
-            document.exitFullscreen();
+            document.exitFullscreen().catch(() => {});
         }
 
         // Reparent element back to its original location
@@ -178,6 +183,10 @@ export default class FullscreenOverlay {
         FullscreenOverlay.overlay.removeEventListener(
             "mousemove",
             FullscreenOverlay.boundOnMouseMove
+        );
+        FullscreenOverlay.overlay.removeEventListener(
+            "pointerdown",
+            FullscreenOverlay.boundOnPointerDown
         );
         window.removeEventListener("resize", FullscreenOverlay.boundOnResize);
         document.removeEventListener(
@@ -209,6 +218,7 @@ export default class FullscreenOverlay {
         // Trigger resize on the restored elements and return focus to trigger
         requestAnimationFrame(() => {
             visual?.resize();
+            Console.resizeConsole();
             if (focusTarget && focusTarget.isConnected) {
                 focusTarget.focus();
             }
@@ -219,13 +229,31 @@ export default class FullscreenOverlay {
      * Toggle browser fullscreen on the overlay element
      */
     static toggleFullscreen() {
+        if (!FullscreenOverlay.supportsFullscreen()) return;
         if (!document.fullscreenElement) {
             FullscreenOverlay.overlay.requestFullscreen().catch((err) => {
                 console.warn("Fullscreen request failed:", err);
             });
         } else {
-            document.exitFullscreen();
+            document.exitFullscreen().catch(() => {});
         }
+    }
+
+    /**
+     * Feature-detect Fullscreen API support (missing on iOS Safari)
+     */
+    private static supportsFullscreen(): boolean {
+        return (
+            typeof FullscreenOverlay.overlay.requestFullscreen === "function" &&
+            document.fullscreenEnabled !== false
+        );
+    }
+
+    /**
+     * Whether the primary input is a coarse pointer (touchscreen)
+     */
+    private static isCoarsePointer(): boolean {
+        return window.matchMedia?.("(pointer: coarse)").matches ?? false;
     }
 
     /**
@@ -236,24 +264,29 @@ export default class FullscreenOverlay {
             e.preventDefault();
             e.stopPropagation();
             if (document.fullscreenElement) {
-                document.exitFullscreen();
+                document.exitFullscreen().catch(() => {});
             } else {
                 FullscreenOverlay.close();
             }
         }
         // Focus trap: keep Tab within the overlay
         if (e.key === "Tab") {
-            const focusable =
+            const focusable = Array.from(
                 FullscreenOverlay.overlay.querySelectorAll<HTMLElement>(
                     'button:not([disabled]):not(.panel-fullscreen-btn), [tabindex]:not([tabindex="-1"])'
-                );
+                )
+            ).filter((el) => el.offsetParent !== null);
             if (focusable.length === 0) return;
             const first = focusable[0];
             const last = focusable[focusable.length - 1];
-            if (e.shiftKey && document.activeElement === first) {
+            const active = document.activeElement as HTMLElement | null;
+            if (!active || !focusable.includes(active)) {
+                e.preventDefault();
+                (e.shiftKey ? last : first).focus();
+            } else if (e.shiftKey && active === first) {
                 e.preventDefault();
                 last.focus();
-            } else if (!e.shiftKey && document.activeElement === last) {
+            } else if (!e.shiftKey && active === last) {
                 e.preventDefault();
                 first.focus();
             }
@@ -262,11 +295,8 @@ export default class FullscreenOverlay {
 
     /**
      * Handle mouse movement — show toolbar near bottom edge
-     * unless toolbar is hidden
      */
     private static onMouseMove(e: MouseEvent) {
-        if (FullscreenOverlay.toolbarHidden) return;
-
         const threshold = 80; // px from bottom
         const nearBottom = e.clientY >= window.innerHeight - threshold;
 
@@ -277,12 +307,23 @@ export default class FullscreenOverlay {
     }
 
     /**
+     * Reveal toolbar on tap/click so touch and hybrid users can always exit
+     */
+    private static onPointerDown() {
+        FullscreenOverlay.toolbar.classList.remove("toolbar-hidden");
+        FullscreenOverlay.resetIdleTimer();
+    }
+
+    /**
      * Reset the idle timer for toolbar auto-hide
      */
     private static resetIdleTimer() {
         if (FullscreenOverlay.idleTimer) {
             clearTimeout(FullscreenOverlay.idleTimer);
+            FullscreenOverlay.idleTimer = null;
         }
+        // Keep toolbar visible on touch / coarse-pointer devices
+        if (FullscreenOverlay.isCoarsePointer()) return;
         FullscreenOverlay.idleTimer = setTimeout(() => {
             FullscreenOverlay.toolbar.classList.add("toolbar-hidden");
         }, FullscreenOverlay.IDLE_TIMEOUT);

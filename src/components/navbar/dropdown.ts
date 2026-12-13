@@ -70,7 +70,10 @@ export default class Dropdown {
                 item.getAttribute("role") !== "menuitemcheckbox"
             ) {
                 this.close();
-                this.button.focus();
+                // Avoid stealing focus back if the clicked item opened a dialog
+                if (!document.querySelector("dialog[open]")) {
+                    this.button.focus();
+                }
             }
         });
 
@@ -86,6 +89,9 @@ export default class Dropdown {
                     this.dropdown.querySelectorAll<HTMLElement>(
                         '[role^="menuitem"]'
                     )
+                ).filter(
+                    (el) =>
+                        !el.hasAttribute("disabled") && el.offsetParent !== null
                 );
                 if (items.length === 0) return;
                 const current = document.activeElement as HTMLElement;

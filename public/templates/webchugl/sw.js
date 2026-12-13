@@ -67,13 +67,15 @@ self.addEventListener('fetch', function(event) {
         caches.match(r).then(function(cached) {
             if (cached) {
                 // Serve from cache now, refresh in background
-                fetch(r).then(function(response) {
-                    if (response.ok) {
-                        caches.open(CACHE_NAME).then(function(cache) {
-                            cache.put(r, response);
-                        });
-                    }
-                }).catch(function() {});
+                event.waitUntil(
+                    fetch(r).then(function(response) {
+                        if (response.ok) {
+                            return caches.open(CACHE_NAME).then(function(cache) {
+                                return cache.put(r, response);
+                            });
+                        }
+                    }).catch(function() {})
+                );
                 return addCoiHeaders(cached);
             }
 
@@ -81,9 +83,11 @@ self.addEventListener('fetch', function(event) {
             return fetch(r).then(function(response) {
                 if (response.ok) {
                     var clone = response.clone();
-                    caches.open(CACHE_NAME).then(function(cache) {
-                        cache.put(r, clone);
-                    });
+                    event.waitUntil(
+                        caches.open(CACHE_NAME).then(function(cache) {
+                            return cache.put(r, clone);
+                        })
+                    );
                 }
                 return addCoiHeaders(response);
             });
@@ -94,7 +98,12 @@ self.addEventListener('fetch', function(event) {
 // ── Helpers ──────────────────────────────────────────────────────────
 
 function addCoiHeaders(response) {
-    if (response.type === 'opaque' || response.type === 'opaqueredirect' || !response.headers) {
+    if (
+        response.status === 0 ||
+        response.type === 'opaque' ||
+        response.type === 'opaqueredirect' ||
+        !response.headers
+    ) {
         return response;
     }
 
