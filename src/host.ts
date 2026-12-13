@@ -51,6 +51,9 @@ let visual: Visualizer;
 // Recorder
 let recordGain: GainNode;
 
+// Microphone
+let micSource: MediaStreamAudioSourceNode | null = null;
+
 export { theChuck, chuckVersion, audioContext, sampleRate, visual };
 
 // Chuck Time
@@ -71,7 +74,7 @@ export async function initChuck() {
         await initWebChuGL();
     } else {
         Console.print("[WebChucK IDE console]");
-        await initWebChuCK();
+        await initWebChucK();
     }
 }
 
@@ -79,14 +82,14 @@ export async function initChuck() {
  * Initialize WebChucK (audio-only mode)
  * Audio Context will be suspended until the user presses "Start WebChucK"
  */
-async function initWebChuCK() {
+async function initWebChucK() {
     audioContext = new AudioContext();
     audioContext.suspend();
     sampleRate = audioContext.sampleRate;
     calculateDisplayDigits(sampleRate);
 
     // TODO: Hack for WebChugins 7/16/2024
-    const chugins: string[] = loadWebChugins();
+    const chugins: string[] = loadWebChugins("webchuck");
     chugins.forEach((chuginPath) => Chuck.loadChugin(chuginPath));
 
     // Create theChuck
@@ -175,7 +178,7 @@ async function initWebChuGL() {
     const canvas = document.querySelector<HTMLCanvasElement>("#chuglCanvas")!;
 
     // Collect chugin URLs for ChuGL config
-    const chugins: string[] = loadWebChugins();
+    const chugins: string[] = loadWebChugins("webchugl");
 
     const ck = await ChuGL.init({
         canvas,
@@ -370,41 +373,41 @@ export async function connectMidi() {
 
 /**
  * Connect microphone input to theChuck.
- * In WebChuGL mode, delegates to the runtime's requestMicrophone().
+ * Same path for WebChucK and WebChuGL: request a raw mic stream (no browser
+ * echo cancellation / AGC / noise suppression) and feed it into the
+ * engine's input node so `adc` reads it.
  */
 export async function connectMic() {
-    if (engineMode === "webchugl") {
-        try {
-            await theChuck.rawRuntime.requestMicrophone();
-            ChuckBar.micButton.disabled = true;
-            Console.print("Microphone connected");
-        } catch (err) {
-            Console.print(
-                `\x1b[31mmicrophone: ${(err as Error).message}\x1b[0m`
-            );
-        }
+    if (micSource) return;
+    const input = theChuck?.inputNode;
+    if (!input) {
+        Console.print(`\x1b[31mmicrophone: audio engine not ready\x1b[0m`);
+        return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia) {
+        Console.print(
+            `\x1b[31mmicrophone: getUserMedia not supported in this browser\x1b[0m`
+        );
         return;
     }
 
-    // Get microphone with no constraints
-    navigator.mediaDevices
-        .getUserMedia({
+    ChuckBar.micButton.disabled = true;
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({
             video: false,
             audio: {
                 echoCancellation: false,
                 autoGainControl: false,
                 noiseSuppression: false
             }
-        })
-        .then((stream) => {
-            const adc = audioContext.createMediaStreamSource(stream);
-            adc.connect(theChuck.rawRuntime);
-            ChuckBar.micButton.disabled = true;
-            Console.print("Microphone connected");
-        })
-        .catch((err: Error) => {
-            Console.print(`\x1b[31mmicrophone: ${err.message}\x1b[0m`);
         });
+        micSource = audioContext.createMediaStreamSource(stream);
+        micSource.connect(input);
+        Console.print("Microphone connected");
+    } catch (err) {
+        ChuckBar.micButton.disabled = false;
+        Console.print(`\x1b[31mmicrophone: ${(err as Error).message}\x1b[0m`);
+    }
 }
 
 /**

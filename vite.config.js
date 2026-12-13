@@ -7,26 +7,26 @@ export default defineConfig({
   base: "./",
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
-      '@components': path.resolve(__dirname, './src/components'),
-      '@utils': path.resolve(__dirname, './src/utils'),
-      '@services': path.resolve(__dirname, './src/services'),
-      '@styles': path.resolve(__dirname, './src/styles'),
-    },
+      "@": path.resolve(import.meta.dirname, "./src"),
+      "@components": path.resolve(import.meta.dirname, "./src/components"),
+      "@utils": path.resolve(import.meta.dirname, "./src/utils"),
+      "@services": path.resolve(import.meta.dirname, "./src/services"),
+      "@styles": path.resolve(import.meta.dirname, "./src/styles")
+    }
   },
   optimizeDeps: {
-    exclude: ["webchugl"],
+    exclude: ["webchugl"]
   },
   server: {
     headers: {
       "Cross-Origin-Opener-Policy": "same-origin",
-      "Cross-Origin-Embedder-Policy": "credentialless",
-    },
+      "Cross-Origin-Embedder-Policy": "credentialless"
+    }
   },
   preview: {
     headers: {
       "Cross-Origin-Opener-Policy": "same-origin",
-      "Cross-Origin-Embedder-Policy": "credentialless",
-    },
-  },
+      "Cross-Origin-Embedder-Policy": "credentialless"
+    }
+  }
 });

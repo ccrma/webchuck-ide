@@ -1,5 +1,6 @@
 import ProjectSystem from "@/components/fileExplorer/projectSystem";
 import Editor from "@/components/editor/monaco/editor";
+import { engineMode } from "@/host";
 
 const exportWebchuglButton =
     document.querySelector<HTMLButtonElement>("#exportWebchugl")!;
@@ -38,6 +39,11 @@ function escapeJsString(str: string): string {
  * Export Project Files to a WebChuGL Web App
  */
 export function initExportWebChuGL() {
+    if (engineMode !== "webchugl") {
+        exportWebchuglButton.parentElement?.classList.add("hidden");
+        return;
+    }
+
     exportWebchuglButton.addEventListener("click", () => {
         exportChuglTitle.value =
             sessionStorage.getItem("export-chugl-title") || "";

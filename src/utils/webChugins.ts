@@ -5,7 +5,12 @@
 // author: terry feng
 //------------------------------------------------------------------------------
 
-const WEBCHUGIN_URL = "https://ccrma.stanford.edu/~hoangben/webchugl/chugins/";
+import type { EngineMode } from "@/components/settings";
+
+const WEBCHUCK_CHUGIN_URL =
+    "https://ccrma.stanford.edu/~tzfeng/static/webchugins/";
+const WEBCHUGL_CHUGIN_URL =
+    "https://ccrma.stanford.edu/~hoangben/webchugl/chugins/";
 
 const chugins = [
     "ABSaturator.chug.wasm",
@@ -45,13 +50,18 @@ const chugins = [
 ];
 
 /**
- * Create paths to webchugins for loading into WebChucK
+ * Create paths to webchugins for loading into WebChucK or WebChuGL.
+ * WebChucK uses single-threaded (non-shared memory) chugins, while WebChuGL
+ * requires pthread-compiled (shared memory) chugins.
  * Note: caching is handled by browser HTTP cache; WASM fetch
- * happens inside Chuck.loadChugin() which we don't control.
+ * happens inside Chuck.loadChugin() / ChuGL.init() which we don't control.
+ * @param mode engine mode ("webchuck" | "webchugl")
  * @returns {string[]} array of chugin paths
  */
-export function loadWebChugins(): string[] {
+export function loadWebChugins(mode: EngineMode = "webchuck"): string[] {
+    const baseUrl =
+        mode === "webchugl" ? WEBCHUGL_CHUGIN_URL : WEBCHUCK_CHUGIN_URL;
     return chugins.map((chuginName) => {
-        return WEBCHUGIN_URL + chuginName;
+        return baseUrl + chuginName;
     });
 }

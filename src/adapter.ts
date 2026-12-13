@@ -52,6 +52,8 @@ export interface ChucKAdapter {
 
     // Properties
     readonly audioContext: AudioContext;
+    // Node that feeds ChucK's adc (connect mic/input sources here)
+    readonly inputNode: AudioNode | null;
 
     // Engine info
     readonly engineMode: EngineMode;
@@ -135,6 +137,10 @@ export class WebChucKAdapter implements ChucKAdapter {
 
     get audioContext(): AudioContext {
         return this.chuck.audioContext;
+    }
+    get inputNode(): AudioNode | null {
+        // The Chuck instance is itself the AudioWorkletNode
+        return this.chuck;
     }
 
     get rawRuntime(): any {
@@ -232,6 +238,9 @@ export class WebChuGLAdapter implements ChucKAdapter {
 
     get audioContext(): AudioContext {
         return this.ck.audioContext!;
+    }
+    get inputNode(): AudioNode | null {
+        return this.ck.audioNode;
     }
 
     get rawRuntime(): any {
