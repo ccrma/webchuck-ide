@@ -158,6 +158,23 @@ async function initWebChucK() {
  * Loaded dynamically from the jsDelivr CDN.
  */
 async function initWebChuGL() {
+    // WebChuGL requires SharedArrayBuffer (COOP/COEP headers) and WebGPU
+    if (!window.crossOriginIsolated) {
+        const msg =
+            "Cross-origin isolation (SharedArrayBuffer) is required for WebChuGL. Ensure the server sends COOP/COEP headers, or switch to WebChucK in Settings.";
+        Console.print(`\x1b[31m[WebChuGL] ${msg}\x1b[0m`);
+        console.error("[WebChuGL]", msg);
+        throw new Error(msg);
+    }
+
+    if (!("gpu" in navigator) || !(navigator as any).gpu) {
+        const msg =
+            "WebGPU is not supported in this browser. Try Chrome 113+ or Edge 113+, or switch to WebChucK in Settings.";
+        Console.print(`\x1b[31m[WebChuGL] ${msg}\x1b[0m`);
+        console.error("[WebChuGL]", msg);
+        throw new Error(msg);
+    }
+
     // TS can't resolve an https:// URL import, but Vite and the browser
     // handle it natively (see /* @vite-ignore */ below).
     let ChuGL: any;
@@ -180,20 +197,75 @@ async function initWebChuGL() {
     // Collect chugin URLs for ChuGL config
     const chugins: string[] = loadWebChugins("webchugl");
 
-    const ck = await ChuGL.init({
-        canvas,
-        chugins,
-        serviceWorker: false // COOP/COEP headers provided by server
-    });
+    let initError: string | null = null;
+    const onError = (msg: string) => {
+        initError = msg;
+        console.error("[WebChuGL]", msg);
+    };
 
-    if (!ck) {
+    let ck: any = null;
+    try {
+        ck = await ChuGL.init({
+            canvas,
+            chugins,
+            serviceWorker: false, // COOP/COEP headers provided by server
+            onError
+        });
+    } catch (error) {
+        initError = (error as Error).message || String(error);
+        console.error("[WebChuGL] Init threw", error);
+    }
+
+    // webchugl@0.3.1 resolves with audioContext === null when pre-init fails
+    // (e.g. a remote chugin fails to fetch in Promise.all). Mirror
+    // initWebChucK()'s resilience by retrying without chugins before failing.
+    if ((!ck || !ck.audioContext) && chugins.length > 0) {
         Console.print(
-            "\x1b[31m[WebChuGL] WebGPU is not supported in this browser. Try Chrome 113+ or Edge 113+, or switch to WebChucK in Settings.\x1b[0m"
+            "\x1b[33m[WebChuGL] Failed to initialize with chugins; retrying without chugins...\x1b[0m"
         );
-        console.error("[WebChuGL] Init returned null");
-        throw new Error(
-            "WebGPU is not supported in this browser. Please try Chrome 113+ or Edge 113+."
+        console.warn(
+            "[WebChuGL] Init failed with chugins, retrying without chugins:",
+            initError
         );
+        // Only destroy if callMain() completed (isReady === true); on pre-init
+        // failures, callMain() never ran so there is no render loop or canvas
+        // wrapper to tear down and calling destroy() would hit uninitialized WASM.
+        if (ck?.isReady) {
+            try {
+                ck.destroy?.();
+            } catch {
+                // Ignore cleanup errors on partially initialized instance
+            }
+        }
+        initError = null;
+        try {
+            ck = await ChuGL.init({
+                canvas,
+                chugins: [],
+                serviceWorker: false,
+                onError
+            });
+        } catch (error) {
+            ck = null;
+            initError = (error as Error).message || String(error);
+            console.error("[WebChuGL] Retry without chugins threw", error);
+        }
+    }
+
+    if (!ck || !ck.audioContext) {
+        if (ck?.isReady) {
+            try {
+                ck.destroy?.();
+            } catch {
+                // Ignore cleanup errors on partially initialized instance
+            }
+        }
+        const msg = initError
+            ? `${initError}. Switch to WebChucK in Settings if the problem persists.`
+            : "WebGPU is not supported in this browser. Try Chrome 113+ or Edge 113+, or switch to WebChucK in Settings.";
+        Console.print(`\x1b[31m[WebChuGL] ${msg}\x1b[0m`);
+        console.error("[WebChuGL] Init failed:", msg);
+        throw new Error(msg);
     }
 
     theChuck = new WebChuGLAdapter(ck);
@@ -212,7 +284,7 @@ async function initWebChuGL() {
  * doesn't leak into the next program.
  */
 export async function resetChuGL(): Promise<void> {
-    if (engineMode !== "webchugl") return;
+    if (engineMode !== "webchugl" || !theChuck) return;
 
     await theChuck.rawRuntime.reset();
 }
@@ -256,9 +328,11 @@ export async function startChuck() {
         chuckVersion = value;
         Console.print("chuck version: " + value);
     });
-    Console.print(
-        "number of channels: " + audioContext.destination.maxChannelCount
-    );
+    const numChannels =
+        engineMode === "webchugl"
+            ? (theChuck.inputNode?.channelCount ?? 2)
+            : audioContext.destination.maxChannelCount;
+    Console.print("number of channels: " + numChannels);
 
     setInterval(updateChuckNow, 50);
 
