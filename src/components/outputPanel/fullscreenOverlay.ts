@@ -15,6 +15,7 @@ export default class FullscreenOverlay {
     private static overlay: HTMLDivElement;
     private static contentMount: HTMLDivElement;
     private static toolbar: HTMLDivElement;
+    private static fullscreenButton: HTMLButtonElement;
     private static expandIcon: SVGElement;
     private static shrinkIcon: SVGElement;
 
@@ -24,6 +25,7 @@ export default class FullscreenOverlay {
     private static originalParent: HTMLElement | null = null;
     private static originalNextSibling: Node | null = null;
     private static reparentedElement: HTMLElement | null = null;
+    private static previousFocus: HTMLElement | null = null;
 
     // Toolbar hidden — hides toolbar entirely
     static toolbarHidden: boolean = false;
@@ -55,9 +57,8 @@ export default class FullscreenOverlay {
 
         const closeButton =
             document.querySelector<HTMLButtonElement>("#fullscreenClose")!;
-        const fullscreenButton = document.querySelector<HTMLButtonElement>(
-            "#fullscreenToggleBtn"
-        )!;
+        FullscreenOverlay.fullscreenButton =
+            document.querySelector<HTMLButtonElement>("#fullscreenToggleBtn")!;
 
         // Load toolbar toggle from localStorage
         FullscreenOverlay.toolbarHidden =
@@ -75,7 +76,7 @@ export default class FullscreenOverlay {
 
         // Wire up toolbar buttons
         closeButton.addEventListener("click", () => FullscreenOverlay.close());
-        fullscreenButton.addEventListener("click", () =>
+        FullscreenOverlay.fullscreenButton.addEventListener("click", () =>
             FullscreenOverlay.toggleFullscreen()
         );
     }
@@ -88,6 +89,10 @@ export default class FullscreenOverlay {
 
         FullscreenOverlay.activeSource = source;
         FullscreenOverlay.isOpen = true;
+        FullscreenOverlay.previousFocus =
+            document.activeElement instanceof HTMLElement
+                ? document.activeElement
+                : null;
 
         // Determine the element to reparent
         const element =
@@ -107,6 +112,7 @@ export default class FullscreenOverlay {
         element.classList.remove("hidden");
 
         // Show the overlay
+        FullscreenOverlay.overlay.dataset.source = source;
         FullscreenOverlay.overlay.classList.remove("hidden");
 
         if (!FullscreenOverlay.toolbarHidden) {
@@ -162,6 +168,7 @@ export default class FullscreenOverlay {
 
         // Hide overlay
         FullscreenOverlay.overlay.classList.add("hidden");
+        delete FullscreenOverlay.overlay.dataset.source;
 
         // Remove global event listeners
         document.removeEventListener(
@@ -184,23 +191,27 @@ export default class FullscreenOverlay {
             FullscreenOverlay.idleTimer = null;
         }
 
-        // Reset fullscreen icon state
-        FullscreenOverlay.expandIcon.classList.remove("hidden");
-        FullscreenOverlay.shrinkIcon.classList.add("hidden");
+        // Reset fullscreen button state
+        FullscreenOverlay.syncFullscreenButton(false);
 
         // Reset toolbar to hidden (default state)
         FullscreenOverlay.toolbar.classList.add("toolbar-hidden");
 
         // Reset state
+        const focusTarget = FullscreenOverlay.previousFocus;
         FullscreenOverlay.isOpen = false;
         FullscreenOverlay.activeSource = null;
         FullscreenOverlay.originalParent = null;
         FullscreenOverlay.originalNextSibling = null;
         FullscreenOverlay.reparentedElement = null;
+        FullscreenOverlay.previousFocus = null;
 
-        // Trigger resize on the restored elements
+        // Trigger resize on the restored elements and return focus to trigger
         requestAnimationFrame(() => {
             visual?.resize();
+            if (focusTarget && focusTarget.isConnected) {
+                focusTarget.focus();
+            }
         });
     }
 
@@ -234,7 +245,7 @@ export default class FullscreenOverlay {
         if (e.key === "Tab") {
             const focusable =
                 FullscreenOverlay.overlay.querySelectorAll<HTMLElement>(
-                    'button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+                    'button:not([disabled]):not(.panel-fullscreen-btn), [tabindex]:not([tabindex="-1"])'
                 );
             if (focusable.length === 0) return;
             const first = focusable[0];
@@ -288,16 +299,31 @@ export default class FullscreenOverlay {
     }
 
     /**
-     * Handle fullscreenchange events to sync icon state
+     * Sync fullscreen toggle button icon, tooltip, and pressed state
+     */
+    private static syncFullscreenButton(isFullscreen: boolean) {
+        FullscreenOverlay.expandIcon.classList.toggle("hidden", isFullscreen);
+        FullscreenOverlay.shrinkIcon.classList.toggle("hidden", !isFullscreen);
+        FullscreenOverlay.fullscreenButton.title = isFullscreen
+            ? "Exit fullscreen (Esc)"
+            : "Enter fullscreen";
+        FullscreenOverlay.fullscreenButton.setAttribute(
+            "aria-label",
+            isFullscreen ? "Exit fullscreen" : "Enter fullscreen"
+        );
+        FullscreenOverlay.fullscreenButton.setAttribute(
+            "aria-pressed",
+            String(isFullscreen)
+        );
+    }
+
+    /**
+     * Handle fullscreenchange events to sync icon and label state
      */
     private static onFullscreenChange() {
-        if (document.fullscreenElement) {
-            FullscreenOverlay.expandIcon.classList.add("hidden");
-            FullscreenOverlay.shrinkIcon.classList.remove("hidden");
-        } else {
-            FullscreenOverlay.expandIcon.classList.remove("hidden");
-            FullscreenOverlay.shrinkIcon.classList.add("hidden");
-        }
+        FullscreenOverlay.syncFullscreenButton(
+            Boolean(document.fullscreenElement)
+        );
         requestAnimationFrame(() => {
             FullscreenOverlay.onResize();
         });
