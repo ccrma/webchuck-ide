@@ -9,9 +9,6 @@ export default class OutputPanelHeader {
     public static visualizerContainer: HTMLDivElement;
     public static canvasContainer: HTMLDivElement;
 
-    public static fullscreenButton: HTMLButtonElement;
-    private static fullscreenWrap: HTMLDivElement;
-
     constructor() {
         const isChuGL = engineMode === "webchugl";
 
@@ -37,15 +34,19 @@ export default class OutputPanelHeader {
         OutputPanelHeader.canvasContainer =
             document.querySelector<HTMLDivElement>("#canvasContainer")!;
 
-        // Fullscreen button (opens overlay for canvas or visualizer).
-        // Must be queried before building toggles because OutputHeaderToggle's
-        // constructor calls updateOutputPanel(), which touches fullscreenWrap.
-        OutputPanelHeader.fullscreenWrap =
-            document.querySelector<HTMLDivElement>("#fullscreenBtnWrap")!;
-        OutputPanelHeader.fullscreenButton =
-            document.querySelector<HTMLButtonElement>("#fullscreenBtn")!;
-        OutputPanelHeader.fullscreenButton.addEventListener("click", () => {
-            OutputPanelHeader.openFullscreen();
+        // Per-panel expand buttons (bottom-right corner of visualizer and canvas)
+        const visualizerFullscreenButton =
+            document.querySelector<HTMLButtonElement>(
+                "#visualizerFullscreenBtn"
+            )!;
+        visualizerFullscreenButton.addEventListener("click", () => {
+            FullscreenOverlay.open("visualizer");
+        });
+
+        const canvasFullscreenButton =
+            document.querySelector<HTMLButtonElement>("#canvasFullscreenBtn")!;
+        canvasFullscreenButton.addEventListener("click", () => {
+            FullscreenOverlay.open("canvas");
         });
 
         // Build toggles
@@ -87,14 +88,6 @@ export default class OutputPanelHeader {
      * @param tabsActive number of tabs active
      */
     static updateOutputPanel(tabsActive: number) {
-        // Show the fullscreen button only when canvas or visualizer is visible
-        const visVisible =
-            !OutputPanelHeader.visualizerContainer.classList.contains("hidden");
-        const canvasVisible =
-            !OutputPanelHeader.canvasContainer.classList.contains("hidden");
-        const fsVisible = visVisible || canvasVisible;
-        OutputPanelHeader.fullscreenWrap.classList.toggle("hidden", !fsVisible);
-
         if (tabsActive === 0) {
             return;
         }
@@ -103,19 +96,5 @@ export default class OutputPanelHeader {
             Console.resizeConsole();
             visual?.resize();
         });
-    }
-
-    /**
-     * Open the fullscreen overlay on whichever visual tab is active
-     * (canvas takes priority if both are visible).
-     */
-    static openFullscreen() {
-        if (!OutputPanelHeader.canvasContainer.classList.contains("hidden")) {
-            FullscreenOverlay.open("canvas");
-        } else if (
-            !OutputPanelHeader.visualizerContainer.classList.contains("hidden")
-        ) {
-            FullscreenOverlay.open("visualizer");
-        }
     }
 }

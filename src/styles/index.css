@@ -916,6 +916,66 @@ html.hide-notification-banner #notificationBanner {
 }
 
 /* ===== FULLSCREEN OVERLAY ===== */
+.panel-fullscreen-btn,
+.fullscreen-toolbar {
+    color: #1f2937;
+    background-color: rgba(255, 255, 255, 0.84);
+    border: 1px solid rgba(0, 0, 0, 0.14);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+#canvasContainer .panel-fullscreen-btn,
+:root.dark .panel-fullscreen-btn,
+.fullscreen-overlay[data-source="canvas"] .fullscreen-toolbar,
+:root.dark .fullscreen-toolbar {
+    color: #f3f4f6;
+    background-color: rgba(18, 18, 18, 0.72);
+    border-color: rgba(255, 255, 255, 0.18);
+}
+
+.panel-fullscreen-btn {
+    position: absolute;
+    right: 0.5rem;
+    bottom: 0.5rem;
+    z-index: 10;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2rem;
+    min-height: 2rem;
+    padding: 0.375rem;
+    border-radius: 0.5rem;
+    cursor: pointer;
+    opacity: 0.78;
+    transition:
+        opacity 0.15s ease,
+        background-color 0.15s ease,
+        color 0.15s ease,
+        border-color 0.15s ease;
+}
+
+.panel-fullscreen-btn:hover,
+.panel-fullscreen-btn:focus-visible {
+    opacity: 1;
+    color: #111827;
+    background-color: rgba(255, 255, 255, 0.96);
+    border-color: rgba(0, 0, 0, 0.24);
+}
+
+#canvasContainer .panel-fullscreen-btn:hover,
+#canvasContainer .panel-fullscreen-btn:focus-visible,
+:root.dark .panel-fullscreen-btn:hover,
+:root.dark .panel-fullscreen-btn:focus-visible {
+    color: #ffffff;
+    background-color: rgba(18, 18, 18, 0.9);
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
+.fullscreen-overlay .panel-fullscreen-btn {
+    display: none;
+}
+
 .fullscreen-overlay {
     position: fixed;
     inset: 0;
@@ -944,39 +1004,93 @@ html.hide-notification-banner #notificationBanner {
 
 .fullscreen-toolbar {
     position: fixed;
-    bottom: 1.5rem;
+    bottom: 1.25rem;
     left: 50%;
     transform: translateX(-50%);
     display: flex;
     align-items: center;
     gap: 0.25rem;
-    padding: 0.375rem 0.5rem;
-    border-radius: 0.75rem;
+    padding: 0.25rem;
+    border-radius: 0.625rem;
     z-index: 10000;
-    @apply bg-sky-blue-300 dark:bg-dark-4;
-    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.18);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.18);
     opacity: 1;
-    transition: opacity 0.3s ease;
+    transition: opacity 0.25s ease;
 }
 
-.fullscreen-toolbar.toolbar-hidden {
+.fullscreen-overlay[data-source="canvas"] .fullscreen-toolbar,
+:root.dark .fullscreen-toolbar {
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.45);
+}
+
+.fullscreen-toolbar.toolbar-hidden:not(:has(:focus-visible)) {
     opacity: 0;
     pointer-events: none;
 }
 
 .fullscreen-btn {
-    @apply flex items-center justify-center p-2 rounded-lg transition
-           text-dark-5 dark:text-dark-b
-           hover:text-dark dark:hover:text-white
-           hover:bg-sky-blue dark:hover:bg-dark-5
-           focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:focus-visible:ring-blue-200;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2rem;
+    min-height: 2rem;
+    padding: 0.375rem;
+    border-radius: 0.4375rem;
+    color: inherit;
     cursor: pointer;
+    transition:
+        background-color 0.15s ease,
+        color 0.15s ease;
+}
+
+.fullscreen-btn:hover {
+    background-color: rgba(0, 0, 0, 0.08);
+}
+
+.fullscreen-overlay[data-source="canvas"] .fullscreen-btn:hover,
+:root.dark .fullscreen-btn:hover {
+    color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.14);
+}
+
+.panel-fullscreen-btn:focus-visible,
+.fullscreen-btn:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+}
+
+#canvasContainer .panel-fullscreen-btn:focus-visible,
+:root.dark .panel-fullscreen-btn:focus-visible,
+.fullscreen-overlay[data-source="canvas"] .fullscreen-btn:focus-visible,
+:root.dark .fullscreen-btn:focus-visible {
+    outline-color: #93c5fd;
 }
 
 .fullscreen-btn:disabled {
-    @apply opacity-50 cursor-not-allowed;
+    opacity: 0.5;
+    cursor: not-allowed;
 }
 
 .fullscreen-divider {
-    @apply w-px h-6 mx-1 bg-dark-d dark:bg-dark-6;
+    width: 1px;
+    height: 1.25rem;
+    margin: 0 0.125rem;
+    background-color: rgba(0, 0, 0, 0.14);
+}
+
+.fullscreen-overlay[data-source="canvas"] .fullscreen-divider,
+:root.dark .fullscreen-divider {
+    background-color: rgba(255, 255, 255, 0.18);
+}
+
+@media (pointer: coarse) {
+    .panel-fullscreen-btn,
+    .fullscreen-btn {
+        min-width: 2.5rem;
+        min-height: 2.5rem;
+    }
+
+    .panel-fullscreen-btn {
+        opacity: 0.88;
+    }
 }
