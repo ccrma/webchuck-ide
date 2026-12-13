@@ -74,7 +74,7 @@ export async function initChuck() {
         await initWebChuGL();
     } else {
         Console.print("[WebChucK IDE console]");
-        await initWebChuCK();
+        await initWebChucK();
     }
 }
 
@@ -82,14 +82,14 @@ export async function initChuck() {
  * Initialize WebChucK (audio-only mode)
  * Audio Context will be suspended until the user presses "Start WebChucK"
  */
-async function initWebChuCK() {
+async function initWebChucK() {
     audioContext = new AudioContext();
     audioContext.suspend();
     sampleRate = audioContext.sampleRate;
     calculateDisplayDigits(sampleRate);
 
     // TODO: Hack for WebChugins 7/16/2024
-    const chugins: string[] = loadWebChugins();
+    const chugins: string[] = loadWebChugins("webchuck");
     chugins.forEach((chuginPath) => Chuck.loadChugin(chuginPath));
 
     // Create theChuck
@@ -178,7 +178,7 @@ async function initWebChuGL() {
     const canvas = document.querySelector<HTMLCanvasElement>("#chuglCanvas")!;
 
     // Collect chugin URLs for ChuGL config
-    const chugins: string[] = loadWebChugins();
+    const chugins: string[] = loadWebChugins("webchugl");
 
     const ck = await ChuGL.init({
         canvas,
