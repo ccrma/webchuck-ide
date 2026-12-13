@@ -155,7 +155,7 @@ async function initWebChucK() {
 
 /**
  * Initialize WebChuGL (audio + graphics mode)
- * Loaded dynamically from the jsDelivr CDN (pinned to 0.3.x).
+ * Loaded dynamically from the jsDelivr CDN.
  */
 async function initWebChuGL() {
     // TS can't resolve an https:// URL import, but Vite and the browser
@@ -164,12 +164,12 @@ async function initWebChuGL() {
     try {
         const mod = await import(
             // @ts-expect-error — URL module import is runtime-resolved
-            /* @vite-ignore */ "https://cdn.jsdelivr.net/npm/webchugl@0.3/+esm"
+            /* @vite-ignore */ "https://cdn.jsdelivr.net/npm/webchugl/+esm"
         );
         ChuGL = mod.default;
     } catch (error) {
         Console.print(
-            "\x1b[31m[WebChuGL] CDN unreachable (https://cdn.jsdelivr.net/npm/webchugl@0.3/+esm). Check your network, or switch to WebChucK in Settings.\x1b[0m"
+            "\x1b[31m[WebChuGL] CDN unreachable (https://cdn.jsdelivr.net/npm/webchugl/+esm). Check your network, or switch to WebChucK in Settings.\x1b[0m"
         );
         console.error("[WebChuGL] Failed to load from CDN", error);
         throw error;
