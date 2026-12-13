@@ -22,8 +22,14 @@ export default class AnnouncementBanner {
     public static closeBtn: HTMLButtonElement | null;
 
     constructor() {
-        // Banner disabled: skip the console announcement as well
-        if (!document.documentElement.getAttribute("data-banner-version")) {
+        // Disable banner if data-version-banner not set, or if already dismissed (index.html L49)
+        const dataBannerVersion = document.documentElement.getAttribute(
+            "data-banner-version"
+        );
+        if (
+            !dataBannerVersion ||
+            localStorage.getItem("hideNotificationBanner") === dataBannerVersion
+        ) {
             return;
         }
 
@@ -49,11 +55,11 @@ export default class AnnouncementBanner {
         if (!AnnouncementBanner.banner || !AnnouncementBanner.closeBtn) return;
 
         AnnouncementBanner.closeBtn.addEventListener("click", () => {
-            const version =
+            const dataBannerVersion =
                 document.documentElement.getAttribute("data-banner-version") ||
                 "1";
             document.documentElement.classList.add("hide-notification-banner");
-            localStorage.setItem("hideNotificationBanner", version);
+            localStorage.setItem("hideNotificationBanner", dataBannerVersion);
         });
     }
 }
