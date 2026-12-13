@@ -6,6 +6,7 @@
 //        handled here.
 //-----------------------------------------------------------
 
+import type { Chuck } from "webchuck";
 import type { EngineMode } from "@/components/settings";
 import type { ChucK as ChuGLChucK } from "webchugl";
 
@@ -43,7 +44,7 @@ export interface ChucKAdapter {
         filename: string,
         data: string | Uint8Array
     ): Promise<void>;
-    loadFile(url: string): Promise<string>;
+    loadFile(url: string): Promise<string | void>;
     runFile(path: string): Promise<number>;
 
     // Audio graph
@@ -66,10 +67,10 @@ export interface ChucKAdapter {
  * WebChucK adapter — thin pass-through to the Chuck instance.
  */
 export class WebChucKAdapter implements ChucKAdapter {
-    private chuck: any;
+    private chuck: Chuck;
     readonly engineMode: EngineMode = "webchuck";
 
-    constructor(chuck: any) {
+    constructor(chuck: Chuck) {
         this.chuck = chuck;
     }
 
@@ -93,8 +94,8 @@ export class WebChucKAdapter implements ChucKAdapter {
         this.chuck.chuckPrint = fn;
     }
 
-    setParamInt(name: string, val: number): Promise<void> {
-        return this.chuck.setParamInt(name, val);
+    async setParamInt(name: string, val: number): Promise<void> {
+        this.chuck.setParamInt(name, val);
     }
     getParamInt(name: string): Promise<number> {
         return this.chuck.getParamInt(name);
@@ -103,25 +104,25 @@ export class WebChucKAdapter implements ChucKAdapter {
         return this.chuck.getParamString(name);
     }
 
-    setFloat(name: string, val: number): Promise<void> {
-        return this.chuck.setFloat(name, val);
+    async setFloat(name: string, val: number): Promise<void> {
+        this.chuck.setFloat(name, val);
     }
-    broadcastEvent(name: string): Promise<void> {
-        return this.chuck.broadcastEvent(name);
+    async broadcastEvent(name: string): Promise<void> {
+        this.chuck.broadcastEvent(name);
     }
 
     now(): Promise<number> {
         return this.chuck.now();
     }
 
-    createFile(
+    async createFile(
         dir: string,
         filename: string,
         data: string | Uint8Array
     ): Promise<void> {
-        return this.chuck.createFile(dir, filename, data);
+        this.chuck.createFile(dir, filename, data);
     }
-    loadFile(url: string): Promise<string> {
+    loadFile(url: string): Promise<void> {
         return this.chuck.loadFile(url);
     }
     runFile(path: string): Promise<number> {
@@ -136,7 +137,7 @@ export class WebChucKAdapter implements ChucKAdapter {
     }
 
     get audioContext(): AudioContext {
-        return this.chuck.audioContext;
+        return this.chuck.context as AudioContext;
     }
     get inputNode(): AudioNode | null {
         // The Chuck instance is itself the AudioWorkletNode
@@ -167,7 +168,7 @@ export class WebChuGLAdapter implements ChucKAdapter {
     async runCode(code: string): Promise<number> {
         const result = await this.ck.runCode(code);
         if (!result.shredId || result.shredId <= 0) {
-            throw new Error((result as any).error || "Failed to compile code");
+            throw new Error(result.error || "Failed to compile code");
         }
         return result.shredId;
     }
@@ -222,9 +223,7 @@ export class WebChuGLAdapter implements ChucKAdapter {
     async runFile(path: string): Promise<number> {
         const result = await this.ck.runFile(path);
         if (!result.shredId || result.shredId <= 0) {
-            throw new Error(
-                (result as any).error || `Failed to run file: ${path}`
-            );
+            throw new Error(result.error || `Failed to run file: ${path}`);
         }
         return result.shredId;
     }

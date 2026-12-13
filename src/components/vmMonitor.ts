@@ -128,7 +128,7 @@ export default class VmMonitor {
             );
         });
 
-        this.numShreds++;
+        VmMonitor.numShreds++;
 
         // WebChuGL renders a single scene, so only one shred at a time
         if (engineMode === "webchugl") {
@@ -147,10 +147,10 @@ export default class VmMonitor {
                 VmMonitor.shredsToRows[theShred]
             );
             delete VmMonitor.shredsToRows[theShred];
-            this.numShreds--;
+            VmMonitor.numShreds--;
 
             // reset graphics state and update play button state
-            if (this.numShreds === 0) {
+            if (VmMonitor.numShreds === 0) {
                 ChuckBar.playButton.disabled = !ChuckBar.running;
                 await resetChuGL();
             }
@@ -169,13 +169,13 @@ export default class VmMonitor {
             );
             delete VmMonitor.shredsToRows[id];
         }
-        this.numShreds = 0;
+        VmMonitor.numShreds = 0;
         ChuckBar.playButton.disabled = !ChuckBar.running;
         await resetChuGL();
     }
 
     static getNumShreds(): number {
-        return this.numShreds;
+        return VmMonitor.numShreds;
     }
 
     /**

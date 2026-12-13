@@ -87,7 +87,7 @@ monaco.languages.setMonarchTokensProvider("chuck", {
         "string"
     ],
 
-    library: ["Object", "Event", "Shred", "Math", "Machine", "Std"],
+    library: chuck_libraries,
 
     operators: [
         "++",
@@ -154,7 +154,7 @@ monaco.languages.setMonarchTokensProvider("chuck", {
         root: [
             // Libraries
             [
-                new RegExp(`(?:${chuck_libraries.join("|")})`),
+                new RegExp(`\\b(?:${chuck_libraries.join("|")})\\b`),
                 {
                     cases: {
                         "@library": "library"

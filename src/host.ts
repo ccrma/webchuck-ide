@@ -155,7 +155,7 @@ async function initWebChucK() {
 
 /**
  * Initialize WebChuGL (audio + graphics mode)
- * Loaded dynamically from the jsDelivr CDN so we always get the latest build.
+ * Loaded dynamically from the jsDelivr CDN.
  */
 async function initWebChuGL() {
     // TS can't resolve an https:// URL import, but Vite and the browser
@@ -282,40 +282,6 @@ export async function startChuck() {
 
     // TODO: for debugging, make theChuck global
     (window as any).theChuck = theChuck;
-
-    // TODO: EZScore HACKS @terryfeng @alexhan
-    try {
-        await theChuck
-            .loadFile(
-                "https://raw.githubusercontent.com/tae1han/ChucKTonal/main/src/ezchord.ck"
-            )
-            .then(() => {
-                theChuck.runFile("ezchord.ck");
-            });
-        await theChuck
-            .loadFile(
-                "https://raw.githubusercontent.com/tae1han/ChucKTonal/main/src/ezscore.ck"
-            )
-            .then(() => {
-                theChuck.runFile("ezscore.ck");
-            });
-        await theChuck
-            .loadFile(
-                "https://raw.githubusercontent.com/tae1han/ChucKTonal/main/src/ezscale.ck"
-            )
-            .then(() => {
-                theChuck.runFile("ezscale.ck");
-            });
-        await theChuck
-            .loadFile(
-                "https://raw.githubusercontent.com/tae1han/ChucKTonal/main/src/scoreplayer.ck"
-            )
-            .then(() => {
-                theChuck.runFile("scoreplayer.ck");
-            });
-    } catch (error) {
-        console.error("Failed to load EZScore", error);
-    }
 }
 
 /**
