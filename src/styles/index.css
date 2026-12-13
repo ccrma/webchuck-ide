@@ -918,9 +918,17 @@ html.hide-notification-banner #notificationBanner {
 /* ===== FULLSCREEN OVERLAY ===== */
 .panel-fullscreen-btn,
 .fullscreen-toolbar {
-    color: var(--ide-text, #555555);
-    background-color: var(--ide-bg-alt, #ddeeff);
-    border: 1px solid var(--ide-border, #c9e0f7);
+    color: #555555;
+    background-color: transparent;
+    border: 1px solid rgba(0, 0, 0, 0.2);
+}
+
+#canvasContainer .panel-fullscreen-btn,
+:root.dark .panel-fullscreen-btn,
+.fullscreen-overlay[data-source="canvas"] .fullscreen-toolbar,
+:root.dark .fullscreen-toolbar {
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.25);
 }
 
 .panel-fullscreen-btn {
@@ -940,6 +948,7 @@ html.hide-notification-banner #notificationBanner {
     transition:
         opacity 0.15s ease,
         background-color 0.15s ease,
+        border-color 0.15s ease,
         color 0.15s ease;
 }
 
@@ -947,25 +956,17 @@ html.hide-notification-banner #notificationBanner {
 .panel-fullscreen-btn:focus-visible {
     opacity: 1;
     color: #111111;
-    background-color: var(--ide-border, #c9e0f7);
-}
-
-:root.dark .panel-fullscreen-btn:hover,
-:root.dark .panel-fullscreen-btn:focus-visible {
-    color: #ffffff;
-}
-
-/* Match #fpsCounter's flat translucent badge over the black ChuGL canvas */
-#canvasContainer .panel-fullscreen-btn {
-    color: #ffffff;
-    background-color: rgba(0, 0, 0, 0.5);
-    border: none;
+    background-color: rgba(128, 128, 128, 0.2);
+    border-color: rgba(0, 0, 0, 0.35);
 }
 
 #canvasContainer .panel-fullscreen-btn:hover,
-#canvasContainer .panel-fullscreen-btn:focus-visible {
+#canvasContainer .panel-fullscreen-btn:focus-visible,
+:root.dark .panel-fullscreen-btn:hover,
+:root.dark .panel-fullscreen-btn:focus-visible {
     color: #ffffff;
-    background-color: rgba(0, 0, 0, 0.75);
+    background-color: rgba(128, 128, 128, 0.35);
+    border-color: rgba(255, 255, 255, 0.45);
 }
 
 .fullscreen-overlay .panel-fullscreen-btn {
@@ -1009,16 +1010,8 @@ html.hide-notification-banner #notificationBanner {
     padding: 0.25rem;
     border-radius: 0.375rem;
     z-index: 10000;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
     opacity: 1;
     transition: opacity 0.25s ease;
-}
-
-.fullscreen-overlay[data-source="canvas"] .fullscreen-toolbar {
-    color: #eeeeee;
-    background-color: rgba(34, 34, 34, 0.85);
-    border-color: #555555;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
 }
 
 .fullscreen-toolbar.toolbar-hidden:not(:has(:focus-visible)) {
@@ -1035,6 +1028,7 @@ html.hide-notification-banner #notificationBanner {
     padding: 0.375rem;
     border-radius: 0.25rem;
     color: inherit;
+    background-color: transparent;
     cursor: pointer;
     transition:
         background-color 0.15s ease,
@@ -1043,13 +1037,13 @@ html.hide-notification-banner #notificationBanner {
 
 .fullscreen-btn:hover {
     color: #111111;
-    background-color: var(--ide-border, #c9e0f7);
+    background-color: rgba(128, 128, 128, 0.2);
 }
 
 :root.dark .fullscreen-btn:hover,
 .fullscreen-overlay[data-source="canvas"] .fullscreen-btn:hover {
     color: #ffffff;
-    background-color: rgba(255, 255, 255, 0.12);
+    background-color: rgba(128, 128, 128, 0.35);
 }
 
 .panel-fullscreen-btn:focus-visible,
@@ -1074,11 +1068,12 @@ html.hide-notification-banner #notificationBanner {
     width: 1px;
     height: 1.25rem;
     margin: 0 0.125rem;
-    background-color: var(--ide-border, #c9e0f7);
+    background-color: rgba(0, 0, 0, 0.2);
 }
 
+:root.dark .fullscreen-divider,
 .fullscreen-overlay[data-source="canvas"] .fullscreen-divider {
-    background-color: #555555;
+    background-color: rgba(255, 255, 255, 0.25);
 }
 
 @media (pointer: coarse) {
