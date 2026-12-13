@@ -19,6 +19,8 @@ export default class FpsCounter {
 
         FpsCounter.display =
             document.querySelector<HTMLDivElement>("#fpsCounter")!;
+        FpsCounter.display.textContent = "";
+        FpsCounter.display.style.display = "none";
 
         // Show toggle in View menu
         const toggleItem =
@@ -47,18 +49,30 @@ export default class FpsCounter {
         });
     }
 
+    private static updateFps(): void {
+        const fps = theChuck?.rawRuntime?.fps?.();
+        if (ChuckBar.running && typeof fps === "number") {
+            FpsCounter.display.textContent = `${Math.round(fps)} FPS`;
+            FpsCounter.display.style.display = "";
+        } else {
+            FpsCounter.display.textContent = "";
+            FpsCounter.display.style.display = "none";
+        }
+    }
+
     private static setDisplay(visible: boolean): void {
-        FpsCounter.display.style.display = visible ? "" : "none";
-        if (visible && !FpsCounter.intervalId) {
-            // ChuGL updates fps() once per second, so match that rate
-            FpsCounter.intervalId = setInterval(() => {
-                if (ChuckBar.running && theChuck) {
-                    FpsCounter.display.textContent = `${Math.round(theChuck.rawRuntime.fps())} FPS`;
-                }
-            }, 1000);
-        } else if (!visible && FpsCounter.intervalId) {
-            clearInterval(FpsCounter.intervalId);
-            FpsCounter.intervalId = null;
+        if (visible) {
+            FpsCounter.updateFps();
+            if (!FpsCounter.intervalId) {
+                // ChuGL updates fps() once per second, so match that rate
+                FpsCounter.intervalId = setInterval(FpsCounter.updateFps, 1000);
+            }
+        } else {
+            FpsCounter.display.style.display = "none";
+            if (FpsCounter.intervalId) {
+                clearInterval(FpsCounter.intervalId);
+                FpsCounter.intervalId = null;
+            }
             // Clear so a stale value isn't shown when re-enabled
             FpsCounter.display.textContent = "";
         }

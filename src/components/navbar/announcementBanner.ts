@@ -22,7 +22,7 @@ export default class AnnouncementBanner {
     public static closeBtn: HTMLButtonElement | null;
 
     constructor() {
-        // Disable banner if data-version-banner not set, or if already dismissed (index.html L49)
+        // Disable banner if data-banner-version not set, or if already dismissed (index.html L49)
         const dataBannerVersion = document.documentElement.getAttribute(
             "data-banner-version"
         );
@@ -45,11 +45,19 @@ export default class AnnouncementBanner {
             "notificationLink"
         ) as HTMLAnchorElement | null;
 
-        if (notificationTextEl && notificationLinkEl) {
+        if (notificationTextEl) {
             const notificationText =
                 notificationTextEl.textContent?.trim() || "";
-            const url = notificationLinkEl.href;
-            Console.print(`\x1b]8;;${url}\x07${notificationText}\x1b]8;;\x07`);
+            const url = notificationLinkEl?.getAttribute("href")?.trim()
+                ? notificationLinkEl.href
+                : "";
+            if (notificationText) {
+                Console.print(
+                    url
+                        ? `\x1b]8;;${url}\x07${notificationText}\x1b]8;;\x07`
+                        : notificationText
+                );
+            }
         }
 
         if (!AnnouncementBanner.banner || !AnnouncementBanner.closeBtn) return;

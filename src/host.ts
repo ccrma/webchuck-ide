@@ -155,7 +155,7 @@ async function initWebChucK() {
 
 /**
  * Initialize WebChuGL (audio + graphics mode)
- * Loaded dynamically from the jsDelivr CDN so we always get the latest build.
+ * Loaded dynamically from the jsDelivr CDN (pinned to 0.3.x).
  */
 async function initWebChuGL() {
     // TS can't resolve an https:// URL import, but Vite and the browser
@@ -164,12 +164,12 @@ async function initWebChuGL() {
     try {
         const mod = await import(
             // @ts-expect-error — URL module import is runtime-resolved
-            /* @vite-ignore */ "https://cdn.jsdelivr.net/npm/webchugl/+esm"
+            /* @vite-ignore */ "https://cdn.jsdelivr.net/npm/webchugl@0.3/+esm"
         );
         ChuGL = mod.default;
     } catch (error) {
         Console.print(
-            "\x1b[31m[WebChuGL] CDN unreachable (https://cdn.jsdelivr.net/npm/webchugl/+esm). Check your network, or switch to WebChucK in Settings.\x1b[0m"
+            "\x1b[31m[WebChuGL] CDN unreachable (https://cdn.jsdelivr.net/npm/webchugl@0.3/+esm). Check your network, or switch to WebChucK in Settings.\x1b[0m"
         );
         console.error("[WebChuGL] Failed to load from CDN", error);
         throw error;
@@ -282,40 +282,6 @@ export async function startChuck() {
 
     // TODO: for debugging, make theChuck global
     (window as any).theChuck = theChuck;
-
-    // TODO: EZScore HACKS @terryfeng @alexhan
-    try {
-        await theChuck
-            .loadFile(
-                "https://raw.githubusercontent.com/tae1han/ChucKTonal/main/src/ezchord.ck"
-            )
-            .then(() => {
-                theChuck.runFile("ezchord.ck");
-            });
-        await theChuck
-            .loadFile(
-                "https://raw.githubusercontent.com/tae1han/ChucKTonal/main/src/ezscore.ck"
-            )
-            .then(() => {
-                theChuck.runFile("ezscore.ck");
-            });
-        await theChuck
-            .loadFile(
-                "https://raw.githubusercontent.com/tae1han/ChucKTonal/main/src/ezscale.ck"
-            )
-            .then(() => {
-                theChuck.runFile("ezscale.ck");
-            });
-        await theChuck
-            .loadFile(
-                "https://raw.githubusercontent.com/tae1han/ChucKTonal/main/src/scoreplayer.ck"
-            )
-            .then(() => {
-                theChuck.runFile("scoreplayer.ck");
-            });
-    } catch (error) {
-        console.error("Failed to load EZScore", error);
-    }
 }
 
 /**

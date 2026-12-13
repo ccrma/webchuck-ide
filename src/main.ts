@@ -14,8 +14,8 @@ import EditorPanelHeader from "@/components/editor/editorPanelHeader";
 import InputPanelHeader from "@/components/inputPanel/inputPanelHeader";
 import OutputPanelHeader from "@/components/outputPanel/outputPanelHeader";
 import Console from "@/components/outputPanel/console";
-import FpsCounter from "@components/outputPanel/fpsCounter";
-import FullscreenOverlay from "@components/outputPanel/fullscreenOverlay";
+import FpsCounter from "@/components/outputPanel/fpsCounter";
+import FullscreenOverlay from "@/components/outputPanel/fullscreenOverlay";
 import VmMonitor from "@/components/vmMonitor";
 import ProjectSystem from "@/components/fileExplorer/projectSystem";
 import FindInProject from "@/components/fileExplorer/findInProject";
@@ -45,6 +45,8 @@ class Main {
     public static inputPanelHeader: InputPanelHeader;
     public static outputPanelHeader: OutputPanelHeader;
     public static console: Console;
+    public static fpsCounter: FpsCounter;
+    public static fullscreenOverlay: FullscreenOverlay;
     public static examples: Examples;
     public static moreExamples: MoreExamples;
     public static settings: Settings;
@@ -68,8 +70,8 @@ class Main {
         Main.outputPanelHeader = new OutputPanelHeader();
         Main.editorPanelHeader = new EditorPanelHeader();
         Main.console = new Console();
-        new FpsCounter();
-        new FullscreenOverlay();
+        Main.fpsCounter = new FpsCounter();
+        Main.fullscreenOverlay = new FullscreenOverlay();
         Main.editor = new Editor(
             document.querySelector<HTMLDivElement>("#monacoEditor")!
         );

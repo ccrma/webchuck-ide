@@ -335,6 +335,9 @@ body {
     #engineSelectButton:hover,
 #chuckBar
     #engineSelectContainer:has(#webchuckButton:disabled)
+    #engineSelectButton:focus-visible,
+#chuckBar
+    #engineSelectContainer:has(#webchuckButton:disabled)
     #engineSelectButton[aria-expanded="true"] {
     opacity: 1;
 }
@@ -351,8 +354,14 @@ body {
 
 #engineSelectDropdown
     .dropdownItem[data-engine="webchugl"][aria-current="true"] {
-    color: #5bd159;
+    color: #15803d;
     background-color: color-mix(in srgb, #5bd159 12%, transparent);
+}
+
+:root.dark
+    #engineSelectDropdown
+    .dropdownItem[data-engine="webchugl"][aria-current="true"] {
+    color: #5bd159;
 }
 
 #engineSelectDropdown .dropdownItem[aria-current="true"] .engine-check {

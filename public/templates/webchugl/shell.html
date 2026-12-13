@@ -121,7 +121,7 @@
             // Don't attempt WASM init without WebGPU
         } else {
             try {
-                var { default: ChuGL } = await import('https://cdn.jsdelivr.net/npm/webchugl/+esm');
+                var { default: ChuGL } = await import('https://cdn.jsdelivr.net/npm/webchugl@0.3/+esm');
 
                 var ck = await ChuGL.init({
                     canvas: document.getElementById('canvas'),
