@@ -35,7 +35,6 @@ export default class FullscreenOverlay {
     // Bound event handlers (for clean removal)
     private static boundOnKeyDown: (e: KeyboardEvent) => void;
     private static boundOnMouseMove: (e: MouseEvent) => void;
-    private static boundOnPointerDown: () => void;
     private static boundOnResize: () => void;
     private static boundOnFullscreenChange: () => void;
 
@@ -72,8 +71,6 @@ export default class FullscreenOverlay {
             FullscreenOverlay.onKeyDown.bind(FullscreenOverlay);
         FullscreenOverlay.boundOnMouseMove =
             FullscreenOverlay.onMouseMove.bind(FullscreenOverlay);
-        FullscreenOverlay.boundOnPointerDown =
-            FullscreenOverlay.onPointerDown.bind(FullscreenOverlay);
         FullscreenOverlay.boundOnResize =
             FullscreenOverlay.onResize.bind(FullscreenOverlay);
         FullscreenOverlay.boundOnFullscreenChange =
@@ -129,10 +126,6 @@ export default class FullscreenOverlay {
             "mousemove",
             FullscreenOverlay.boundOnMouseMove
         );
-        FullscreenOverlay.overlay.addEventListener(
-            "pointerdown",
-            FullscreenOverlay.boundOnPointerDown
-        );
         window.addEventListener("resize", FullscreenOverlay.boundOnResize);
         document.addEventListener(
             "fullscreenchange",
@@ -183,10 +176,6 @@ export default class FullscreenOverlay {
         FullscreenOverlay.overlay.removeEventListener(
             "mousemove",
             FullscreenOverlay.boundOnMouseMove
-        );
-        FullscreenOverlay.overlay.removeEventListener(
-            "pointerdown",
-            FullscreenOverlay.boundOnPointerDown
         );
         window.removeEventListener("resize", FullscreenOverlay.boundOnResize);
         document.removeEventListener(
@@ -250,13 +239,6 @@ export default class FullscreenOverlay {
     }
 
     /**
-     * Whether the primary input is a coarse pointer (touchscreen)
-     */
-    private static isCoarsePointer(): boolean {
-        return window.matchMedia?.("(pointer: coarse)").matches ?? false;
-    }
-
-    /**
      * Handle keyboard shortcuts
      */
     private static onKeyDown(e: KeyboardEvent) {
@@ -307,14 +289,6 @@ export default class FullscreenOverlay {
     }
 
     /**
-     * Reveal toolbar on tap/click so touch and hybrid users can always exit
-     */
-    private static onPointerDown() {
-        FullscreenOverlay.toolbar.classList.remove("toolbar-hidden");
-        FullscreenOverlay.resetIdleTimer();
-    }
-
-    /**
      * Reset the idle timer for toolbar auto-hide
      */
     private static resetIdleTimer() {
@@ -322,8 +296,6 @@ export default class FullscreenOverlay {
             clearTimeout(FullscreenOverlay.idleTimer);
             FullscreenOverlay.idleTimer = null;
         }
-        // Keep toolbar visible on touch / coarse-pointer devices
-        if (FullscreenOverlay.isCoarsePointer()) return;
         FullscreenOverlay.idleTimer = setTimeout(() => {
             FullscreenOverlay.toolbar.classList.add("toolbar-hidden");
         }, FullscreenOverlay.IDLE_TIMEOUT);

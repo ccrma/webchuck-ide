@@ -1097,9 +1097,4 @@ html.hide-notification-banner #notificationBanner {
     .panel-fullscreen-btn {
         opacity: 0.9;
     }
-
-    .fullscreen-toolbar.toolbar-hidden:not(:has(:focus-visible)) {
-        opacity: 1;
-        pointer-events: auto;
-    }
 }
