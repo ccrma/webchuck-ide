@@ -108,13 +108,6 @@
 
         // Prevent context menu on canvas
         document.getElementById('canvas').addEventListener('contextmenu', function(e) { e.preventDefault(); });
-
-        // Hide audio hint on first interaction
-        var audioHint = document.getElementById('audio-hint');
-        var hideAudioHint = function() { audioHint.classList.add('hidden'); };
-        document.addEventListener('click', hideAudioHint, { once: true });
-        document.addEventListener('keydown', hideAudioHint, { once: true });
-        document.addEventListener('touchstart', hideAudioHint, { once: true });
     </script>
     <script type="module">
         if (!window._webgpuAvailable) {
@@ -143,11 +136,29 @@
                     },
                 });
 
-                await ck.runZip('./bundle.zip', '{{{ MAIN_FILE }}}');
+                var mainFile = '{{{ MAIN_FILE }}}';
+                var shredId = await ck.runZip('./bundle.zip', mainFile);
+                if (!shredId || shredId <= 0) {
+                    throw new Error('Failed to run ' + mainFile);
+                }
 
                 var ls = document.getElementById('loading-screen');
                 if (ls) ls.classList.add('hidden');
                 document.getElementById('canvas').focus();
+
+                // Hide audio hint on first interaction after loading finishes
+                var audioHint = document.getElementById('audio-hint');
+                if (audioHint) {
+                    var hideAudioHint = function() {
+                        audioHint.classList.add('hidden');
+                        document.removeEventListener('click', hideAudioHint);
+                        document.removeEventListener('keydown', hideAudioHint);
+                        document.removeEventListener('touchstart', hideAudioHint);
+                    };
+                    document.addEventListener('click', hideAudioHint);
+                    document.addEventListener('keydown', hideAudioHint);
+                    document.addEventListener('touchstart', hideAudioHint);
+                }
             } catch (e) {
                 console.error('[WebChuGL] Init failed:', e);
                 var pb = document.getElementById('progress-bar');
