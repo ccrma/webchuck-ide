@@ -158,20 +158,11 @@ async function initWebChucK() {
  * Loaded dynamically from the jsDelivr CDN.
  */
 async function initWebChuGL() {
-    // WebChuGL requires SharedArrayBuffer (COOP/COEP headers) and WebGPU
-    if (!window.crossOriginIsolated) {
+    // WebChuGL needs WebGPU and SharedArrayBuffer (cross-origin isolation)
+    if (!window.crossOriginIsolated || !("gpu" in navigator)) {
         const msg =
-            "Cross-origin isolation (SharedArrayBuffer) is required for WebChuGL. Ensure the server sends COOP/COEP headers, or switch to WebChucK in Settings.";
+            "WebChuGL isn't supported in this browser. Try Chrome or Edge, or switch to WebChucK in Settings.";
         Console.print(`\x1b[31m[WebChuGL] ${msg}\x1b[0m`);
-        console.error("[WebChuGL]", msg);
-        throw new Error(msg);
-    }
-
-    if (!("gpu" in navigator) || !(navigator as any).gpu) {
-        const msg =
-            "WebGPU is not supported in this browser. Try Chrome 113+ or Edge 113+, or switch to WebChucK in Settings.";
-        Console.print(`\x1b[31m[WebChuGL] ${msg}\x1b[0m`);
-        console.error("[WebChuGL]", msg);
         throw new Error(msg);
     }
 
@@ -186,9 +177,8 @@ async function initWebChuGL() {
         ChuGL = mod.default;
     } catch (error) {
         Console.print(
-            "\x1b[31m[WebChuGL] CDN unreachable (https://cdn.jsdelivr.net/npm/webchugl/+esm). Check your network, or switch to WebChucK in Settings.\x1b[0m"
+            "\x1b[31m[WebChuGL] Couldn't load WebChuGL. Check your network, or switch to WebChucK in Settings.\x1b[0m"
         );
-        console.error("[WebChuGL] Failed to load from CDN", error);
         throw error;
     }
 
@@ -216,25 +206,22 @@ async function initWebChuGL() {
         console.error("[WebChuGL] Init threw", error);
     }
 
-    // webchugl@0.3.1 resolves with audioContext === null when pre-init fails
-    // (e.g. a remote chugin fails to fetch in Promise.all). Mirror
-    // initWebChucK()'s resilience by retrying without chugins before failing.
+    // Init resolves with no audioContext on failure (e.g. a chugin fetch
+    // fails), so retry without chugins
     if ((!ck || !ck.audioContext) && chugins.length > 0) {
         Console.print(
-            "\x1b[33m[WebChuGL] Failed to initialize with chugins; retrying without chugins...\x1b[0m"
+            "\x1b[33m[WebChuGL] Couldn't load chugins; starting without them...\x1b[0m"
         );
         console.warn(
             "[WebChuGL] Init failed with chugins, retrying without chugins:",
             initError
         );
-        // Only destroy if callMain() completed (isReady === true); on pre-init
-        // failures, callMain() never ran so there is no render loop or canvas
-        // wrapper to tear down and calling destroy() would hit uninitialized WASM.
+        // destroy() is only safe after a full init
         if (ck?.isReady) {
             try {
                 ck.destroy?.();
             } catch {
-                // Ignore cleanup errors on partially initialized instance
+                // ignore
             }
         }
         initError = null;
@@ -257,14 +244,11 @@ async function initWebChuGL() {
             try {
                 ck.destroy?.();
             } catch {
-                // Ignore cleanup errors on partially initialized instance
+                // ignore
             }
         }
-        const msg = initError
-            ? `${initError}. Switch to WebChucK in Settings if the problem persists.`
-            : "WebGPU is not supported in this browser. Try Chrome 113+ or Edge 113+, or switch to WebChucK in Settings.";
+        const msg = `${initError ?? "Failed to start"}. Switch to WebChucK in Settings if the problem persists.`;
         Console.print(`\x1b[31m[WebChuGL] ${msg}\x1b[0m`);
-        console.error("[WebChuGL] Init failed:", msg);
         throw new Error(msg);
     }
 

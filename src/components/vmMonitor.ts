@@ -150,8 +150,7 @@ export default class VmMonitor {
             delete VmMonitor.shredsToRows[theShred];
             VmMonitor.numShreds--;
 
-            // Reset graphics state before re-enabling Play so a new scene
-            // cannot start mid-reset
+            // reset graphics state and update play button state
             if (VmMonitor.numShreds === 0) {
                 await VmMonitor.resetAndUpdatePlayButton();
             }
