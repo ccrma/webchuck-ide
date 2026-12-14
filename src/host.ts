@@ -4,7 +4,8 @@
 //        related to Web Audio API
 //
 //        Creates the AudioContext and WebChucK Web Audio
-//        Node instance (Chuck)
+//        Node instance (Chuck) — or initializes WebChuGL
+//        when in ChuGL engine mode.
 //
 // author: terry feng
 // date:   August 2023
@@ -12,7 +13,7 @@
 
 import { Chuck, HID, Gyro, Accel } from "webchuck";
 import { calculateDisplayDigits } from "@utils/time";
-import { ChuckNow } from "@/components/vmMonitor";
+import VmMonitor, { ChuckNow } from "@/components/vmMonitor";
 import { loadWebChugins } from "@/utils/webChugins";
 import Console from "@/components/outputPanel/console";
 import Visualizer from "@/components/outputPanel/visualizer";
@@ -22,6 +23,8 @@ import ChuckBar from "@/components/chuckBar/chuckBar";
 import ProjectSystem from "@/components/fileExplorer/projectSystem";
 import Recorder from "@/components/chuckBar/recorder";
 import NavBar from "./components/navbar/navbar";
+import { getEngineMode, type EngineMode } from "@/components/settings";
+import { type ChucKAdapter, WebChucKAdapter, WebChuGLAdapter } from "@/adapter";
 
 // WebChucK source
 const DEV_CHUCK_SRC = "https://chuck.stanford.edu/webchuck/dev/"; // dev webchuck src
@@ -32,7 +35,11 @@ let whereIsChuck: string =
         ? DEV_CHUCK_SRC
         : PROD_CHUCK_SRC;
 
-let theChuck: Chuck;
+// Engine mode
+export const engineMode: EngineMode = getEngineMode();
+
+// The unified ChucK adapter (set during init)
+let theChuck: ChucKAdapter;
 let chuckVersion: string = "1.5.X.X";
 let audioContext: AudioContext;
 let sampleRate: number = 0;
@@ -43,6 +50,9 @@ let visual: Visualizer;
 
 // Recorder
 let recordGain: GainNode;
+
+// Microphone
+let micSource: MediaStreamAudioSourceNode | null = null;
 
 export { theChuck, chuckVersion, audioContext, sampleRate, visual };
 
@@ -55,17 +65,31 @@ export async function selectChuckSrc(production: boolean) {
 }
 
 /**
- * Initialize theChuck and audio context on page load
- * Audio Context will be suspended until the user presses "Start WebChucK"
+ * Initialize theChuck — dispatches to WebChucK or WebChuGL
+ * based on the engine mode setting.
  */
 export async function initChuck() {
+    if (engineMode === "webchugl") {
+        Console.print("[WebChuGL IDE console]");
+        await initWebChuGL();
+    } else {
+        Console.print("[WebChucK IDE console]");
+        await initWebChucK();
+    }
+}
+
+/**
+ * Initialize WebChucK (audio-only mode)
+ * Audio Context will be suspended until the user presses "Start WebChucK"
+ */
+async function initWebChucK() {
     audioContext = new AudioContext();
     audioContext.suspend();
     sampleRate = audioContext.sampleRate;
     calculateDisplayDigits(sampleRate);
 
     // TODO: Hack for WebChugins 7/16/2024
-    const chugins: string[] = loadWebChugins();
+    const chugins: string[] = loadWebChugins("webchuck");
     chugins.forEach((chuginPath) => Chuck.loadChugin(chuginPath));
 
     // Create theChuck
@@ -94,11 +118,12 @@ export async function initChuck() {
         }
     }
 
+    let rawChuck: Chuck;
     try {
         if (targetSrc === BACKUP_CHUCK_SRC) {
             Chuck.chuginsToLoad = [];
         }
-        theChuck = await Chuck.init(
+        rawChuck = await Chuck.init(
             [],
             audioContext,
             audioContext.destination.maxChannelCount,
@@ -110,14 +135,18 @@ export async function initChuck() {
         if (targetSrc !== BACKUP_CHUCK_SRC) {
             console.error("Falling to backup WebChucK WASM + JS");
             Chuck.chuginsToLoad = [];
-            theChuck = await Chuck.init(
+            rawChuck = await Chuck.init(
                 [],
                 audioContext,
                 audioContext.destination.maxChannelCount,
                 BACKUP_CHUCK_SRC
             );
+        } else {
+            throw error;
         }
     }
+
+    theChuck = new WebChucKAdapter(rawChuck);
     theChuck.connect(audioContext.destination);
     Console.print("WebChucK is ready!");
 
@@ -125,11 +154,132 @@ export async function initChuck() {
 }
 
 /**
+ * Initialize WebChuGL (audio + graphics mode)
+ * Loaded dynamically from the jsDelivr CDN.
+ */
+async function initWebChuGL() {
+    // WebChuGL needs WebGPU and SharedArrayBuffer (cross-origin isolation)
+    if (!window.crossOriginIsolated || !("gpu" in navigator)) {
+        const msg =
+            "WebChuGL isn't supported in this browser. Try Chrome or Edge, or switch to WebChucK in Settings.";
+        Console.print(`\x1b[31m[WebChuGL] ${msg}\x1b[0m`);
+        throw new Error(msg);
+    }
+
+    // TS can't resolve an https:// URL import, but Vite and the browser
+    // handle it natively (see /* @vite-ignore */ below).
+    let ChuGL: any;
+    try {
+        const mod = await import(
+            // @ts-expect-error — URL module import is runtime-resolved
+            /* @vite-ignore */ "https://cdn.jsdelivr.net/npm/webchugl/+esm"
+        );
+        ChuGL = mod.default;
+    } catch (error) {
+        Console.print(
+            "\x1b[31m[WebChuGL] Couldn't load WebChuGL. Check your network, or switch to WebChucK in Settings.\x1b[0m"
+        );
+        throw error;
+    }
+
+    const canvas = document.querySelector<HTMLCanvasElement>("#chuglCanvas")!;
+
+    // Collect chugin URLs for ChuGL config
+    const chugins: string[] = loadWebChugins("webchugl");
+
+    let initError: string | null = null;
+    const onError = (msg: string) => {
+        initError = msg;
+        console.error("[WebChuGL]", msg);
+    };
+
+    let ck: any = null;
+    try {
+        ck = await ChuGL.init({
+            canvas,
+            chugins,
+            serviceWorker: false, // COOP/COEP headers provided by server
+            onError
+        });
+    } catch (error) {
+        initError = (error as Error).message || String(error);
+        console.error("[WebChuGL] Init threw", error);
+    }
+
+    // Init resolves with no audioContext on failure (e.g. a chugin fetch
+    // fails), so retry without chugins
+    if ((!ck || !ck.audioContext) && chugins.length > 0) {
+        Console.print(
+            "\x1b[33m[WebChuGL] Couldn't load chugins; starting without them...\x1b[0m"
+        );
+        console.warn(
+            "[WebChuGL] Init failed with chugins, retrying without chugins:",
+            initError
+        );
+        // destroy() is only safe after a full init
+        if (ck?.isReady) {
+            try {
+                ck.destroy?.();
+            } catch {
+                // ignore
+            }
+        }
+        initError = null;
+        try {
+            ck = await ChuGL.init({
+                canvas,
+                chugins: [],
+                serviceWorker: false,
+                onError
+            });
+        } catch (error) {
+            ck = null;
+            initError = (error as Error).message || String(error);
+            console.error("[WebChuGL] Retry without chugins threw", error);
+        }
+    }
+
+    if (!ck || !ck.audioContext) {
+        if (ck?.isReady) {
+            try {
+                ck.destroy?.();
+            } catch {
+                // ignore
+            }
+        }
+        const msg = `${initError ?? "Failed to start"}. Switch to WebChucK in Settings if the problem persists.`;
+        Console.print(`\x1b[31m[WebChuGL] ${msg}\x1b[0m`);
+        throw new Error(msg);
+    }
+
+    theChuck = new WebChuGLAdapter(ck);
+    audioContext = theChuck.audioContext;
+    sampleRate = audioContext.sampleRate;
+    calculateDisplayDigits(sampleRate);
+
+    Console.print("WebChuGL is ready!");
+
+    onChuckReady();
+}
+
+/**
+ * Reset WebChuGL graphics state.
+ * Called when all shreds are removed so stale GPU state (e.g. bloom)
+ * doesn't leak into the next program.
+ */
+export async function resetChuGL(): Promise<void> {
+    if (engineMode !== "webchugl" || !theChuck) return;
+
+    await theChuck.rawRuntime.reset();
+}
+
+/**
  * Called when theChuck is ready
  */
 export async function onChuckReady() {
     ChuckBar.webchuckButton.disabled = false;
-    ChuckBar.webchuckButton.innerText = "Start WebChucK";
+    ChuckBar.webchuckButton.innerText =
+        engineMode === "webchugl" ? "Start WebChuGL" : "Start WebChucK";
     ProjectSystem.uploadFilesButton.disabled = false;
     ProjectSystem.uploadFilesIcon.disabled = false;
     ProjectSystem.initDragUpload();
@@ -162,9 +312,11 @@ export async function startChuck() {
         chuckVersion = value;
         Console.print("chuck version: " + value);
     });
-    Console.print(
-        "number of channels: " + audioContext.destination.maxChannelCount
-    );
+    const numChannels =
+        engineMode === "webchugl"
+            ? (theChuck.inputNode?.channelCount ?? 2)
+            : audioContext.destination.maxChannelCount;
+    Console.print("number of channels: " + numChannels);
 
     setInterval(updateChuckNow, 50);
 
@@ -177,50 +329,17 @@ export async function startChuck() {
     theChuck.connect(recordGain);
     Recorder.configureRecorder(audioContext, recordGain);
 
-    // Enable WebChucK Packages
-    // HID, mouse and keyboard on
-    new HidPanel(await HID.init(theChuck));
-    new SensorPanel(
-        await Gyro.init(theChuck, false),
-        await Accel.init(theChuck, false)
-    );
+    // HID/Sensors — only for WebChucK mode (WebChuGL has built-in support)
+    if (engineMode === "webchuck") {
+        new HidPanel(await HID.init(theChuck.rawRuntime));
+        new SensorPanel(
+            await Gyro.init(theChuck.rawRuntime, false),
+            await Accel.init(theChuck.rawRuntime, false)
+        );
+    }
 
     // TODO: for debugging, make theChuck global
     (window as any).theChuck = theChuck;
-
-    // TODO: EZScore HACKS @terryfeng @alexhan
-    try {
-        await theChuck
-            .loadFile(
-                "https://raw.githubusercontent.com/tae1han/ChucKTonal/main/src/ezchord.ck"
-            )
-            .then(() => {
-                theChuck.runFile("ezchord.ck");
-            });
-        await theChuck
-            .loadFile(
-                "https://raw.githubusercontent.com/tae1han/ChucKTonal/main/src/ezscore.ck"
-            )
-            .then(() => {
-                theChuck.runFile("ezscore.ck");
-            });
-        await theChuck
-            .loadFile(
-                "https://raw.githubusercontent.com/tae1han/ChucKTonal/main/src/ezscale.ck"
-            )
-            .then(() => {
-                theChuck.runFile("ezscale.ck");
-            });
-        await theChuck
-            .loadFile(
-                "https://raw.githubusercontent.com/tae1han/ChucKTonal/main/src/scoreplayer.ck"
-            )
-            .then(() => {
-                theChuck.runFile("scoreplayer.ck");
-            });
-    } catch (error) {
-        console.error("Failed to load EZScore", error);
-    }
 }
 
 /**
@@ -243,23 +362,76 @@ export function getChuckNow(): number {
 }
 
 /**
- * Connect microphone input to theChuck
+ * Request webcam access for WebChuGL. Delegates to the raw ChuGL
+ * runtime's requestWebcam(), which prompts the browser permission
+ * dialog and wires the stream into ChuGL's internal webcam device.
+ * No-op in WebChucK mode.
+ */
+export async function requestWebcam() {
+    if (engineMode !== "webchugl") return;
+    try {
+        await theChuck.rawRuntime.requestWebcam();
+        ChuckBar.webcamButton.disabled = true;
+        Console.print("Webcam connected");
+    } catch (err) {
+        Console.print(`\x1b[31mwebcam: ${(err as Error).message}\x1b[0m`);
+    }
+}
+
+/**
+ * Request MIDI access for WebChuGL. Delegates to the raw ChuGL
+ * runtime's requestMidi(), which prompts browser Web MIDI permission
+ * and initializes ChucK MIDI I/O.
+ * No-op in WebChucK mode.
+ */
+export async function connectMidi() {
+    if (engineMode !== "webchugl") return;
+    try {
+        await theChuck.rawRuntime.requestMidi();
+        ChuckBar.midiButton.disabled = true;
+        Console.print("MIDI connected");
+    } catch (err) {
+        Console.print(`\x1b[31mMIDI: ${(err as Error).message}\x1b[0m`);
+    }
+}
+
+/**
+ * Connect microphone input to theChuck.
+ * Same path for WebChucK and WebChuGL: request a raw mic stream (no browser
+ * echo cancellation / AGC / noise suppression) and feed it into the
+ * engine's input node so `adc` reads it.
  */
 export async function connectMic() {
-    // Get microphone with no constraints
-    navigator.mediaDevices
-        .getUserMedia({
+    if (micSource) return;
+    const input = theChuck?.inputNode;
+    if (!input) {
+        Console.print(`\x1b[31mmicrophone: audio engine not ready\x1b[0m`);
+        return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia) {
+        Console.print(
+            `\x1b[31mmicrophone: getUserMedia not supported in this browser\x1b[0m`
+        );
+        return;
+    }
+
+    ChuckBar.micButton.disabled = true;
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({
             video: false,
             audio: {
                 echoCancellation: false,
                 autoGainControl: false,
                 noiseSuppression: false
             }
-        })
-        .then((stream) => {
-            const adc = audioContext.createMediaStreamSource(stream);
-            adc.connect(theChuck);
         });
+        micSource = audioContext.createMediaStreamSource(stream);
+        micSource.connect(input);
+        Console.print("Microphone connected");
+    } catch (err) {
+        ChuckBar.micButton.disabled = false;
+        Console.print(`\x1b[31mmicrophone: ${(err as Error).message}\x1b[0m`);
+    }
 }
 
 /**
@@ -278,4 +450,101 @@ function startVisualizer() {
     // start visualizer
     visual.drawVisualization_();
     visual.start();
+}
+
+/**
+ * Execute user-written JavaScript with the raw ChucK runtime injected.
+ * Uses AsyncFunction to support top-level await.
+ * @param code JavaScript source code
+ * @param filename filename for error reporting
+ */
+export async function runJsCode(code: string, filename: string = "<js>") {
+    const AsyncFn = Object.getPrototypeOf(async function () {}).constructor;
+
+    const jsConsole = {
+        log: (...args: any[]) => Console.print(`[js] ${args.join(" ")}`),
+        warn: (...args: any[]) =>
+            Console.print(`\x1b[33m[js] ${args.join(" ")}\x1b[0m`),
+        error: (...args: any[]) =>
+            Console.print(`\x1b[31m[js] ${args.join(" ")}\x1b[0m`)
+    };
+
+    // Wrap raw runtime so shred operations update VmMonitor
+    const raw = theChuck.rawRuntime;
+    const ck = new Proxy(raw, {
+        get(target: any, prop: string) {
+            if (prop === "runCode") {
+                return async (code: string) => {
+                    const result = await target.runCode(code);
+                    const id: number =
+                        typeof result === "object" ? result.shredId : result;
+                    if (id > 0) {
+                        VmMonitor.addShredRow(id);
+                    }
+                    return id;
+                };
+            }
+            if (prop === "runFile") {
+                return async (path: string) => {
+                    const result = await target.runFile(path);
+                    const id: number =
+                        typeof result === "object" ? result.shredId : result;
+                    if (id > 0) {
+                        VmMonitor.addShredRow(id);
+                    }
+                    return id;
+                };
+            }
+            if (prop === "replaceCode") {
+                return async (code: string) => {
+                    if (engineMode === "webchugl") {
+                        const oldShred = VmMonitor.getLastShred();
+                        await VmMonitor.clearAllShredRows();
+                        const result = await target.runCode(code);
+                        const newShred: number =
+                            typeof result === "object"
+                                ? result.shredId
+                                : result;
+                        if (!newShred || newShred <= 0) {
+                            throw new Error(
+                                (result as any)?.error ||
+                                    "Failed to compile code"
+                            );
+                        }
+                        VmMonitor.addShredRow(newShred);
+                        return { oldShred, newShred };
+                    }
+                    const result = await target.replaceCode(code);
+                    await VmMonitor.removeShredRow(result.oldShred);
+                    VmMonitor.addShredRow(result.newShred);
+                    return result;
+                };
+            }
+            if (prop === "removeLastCode") {
+                return async () => {
+                    const id: number = await target.removeLastCode();
+                    await VmMonitor.removeShredRow(id);
+                    return id;
+                };
+            }
+            if (prop === "removeShred") {
+                return async (id: number) => {
+                    const result: number = await target.removeShred(id);
+                    await VmMonitor.removeShredRow(result);
+                    return result;
+                };
+            }
+            const val = target[prop];
+            return typeof val === "function" ? val.bind(target) : val;
+        }
+    });
+
+    try {
+        const fn = new AsyncFn("ck", "audioContext", "console", code);
+        await fn(ck, audioContext, jsConsole);
+    } catch (err: any) {
+        Console.print(
+            `\x1b[31m[js] Error in ${filename}: ${err.message}\x1b[0m`
+        );
+    }
 }

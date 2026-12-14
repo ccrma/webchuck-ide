@@ -1,5 +1,6 @@
 import ProjectSystem from "@/components/fileExplorer/projectSystem";
 import Editor from "@/components/editor/monaco/editor";
+import { engineMode } from "@/host";
 import { getGlobalVariables } from "@/utils/chuckPreprocess";
 import { MIXER_JS } from "./exportSnippets";
 
@@ -19,6 +20,11 @@ const exportWebchuckCkFileSelect = document.querySelector<HTMLSelectElement>(
  * Export Project Files to a WebChucK Web App
  */
 export function initExportWebChuck() {
+    if (engineMode === "webchugl") {
+        exportWebchuckButton.parentElement?.classList.add("hidden");
+        return;
+    }
+
     exportWebchuckButton.addEventListener("click", () => {
         // WebChucK Modal Main File Select
         const allCkfiles = ProjectSystem.getProjectFiles().filter((file) =>

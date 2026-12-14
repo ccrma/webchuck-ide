@@ -7,9 +7,16 @@
 // date:   September 2023
 //---------------------------------------------------
 
-import { getChuckNow, sampleRate, theChuck } from "@/host";
+import {
+    getChuckNow,
+    sampleRate,
+    theChuck,
+    engineMode,
+    resetChuGL
+} from "@/host";
 import { displayFormatTime, samplesToTimeHMSS } from "@/utils/time";
 import Editor from "@/components/editor/monaco/editor";
+import ChuckBar from "@/components/chuckBar/chuckBar";
 
 /**
  * Vm Monitor Class for handling VM time and shred table
@@ -18,6 +25,7 @@ export default class VmMonitor {
     public static vmContainer: HTMLDivElement;
     public static shredTableBody: HTMLTableSectionElement;
     private static numShreds: number = 0;
+    private static resetCount: number = 0;
 
     private static shredsToRows: { [key: number]: HTMLTableRowElement } = {};
 
@@ -75,13 +83,18 @@ export default class VmMonitor {
 
                 // Piggyback off time keeper to remove row
                 // if shred is removed
-                if (!(myShred in VmMonitor.shredsToRows)) {
+                if (VmMonitor.shredsToRows[myShred] !== newRow) {
                     removed = true;
+                    return;
                 }
 
                 // Check if shred active, if not, remove row
                 theChuck?.isShredActive(myShred).then((active: number) => {
-                    if (!active && !removed) {
+                    if (
+                        !active &&
+                        !removed &&
+                        VmMonitor.shredsToRows[myShred] === newRow
+                    ) {
                         removed = true;
                         VmMonitor.removeShredRow(myShred);
                         return;
@@ -116,25 +129,89 @@ export default class VmMonitor {
             );
         });
 
-        this.numShreds++;
+        VmMonitor.numShreds++;
+
+        // WebChuGL renders a single scene, so only one shred at a time
+        if (engineMode === "webchugl") {
+            ChuckBar.playButton.disabled = true;
+        }
     }
 
     /**
      * Remove a single shred row from the shred table
      * @param theShred Shred ID
+     * @returns Promise that resolves once ChuGL's reset is done
      */
-    static removeShredRow(theShred: number) {
+    static async removeShredRow(theShred: number) {
         if (theShred in VmMonitor.shredsToRows) {
             VmMonitor.shredsToRows[theShred].parentNode?.removeChild(
                 VmMonitor.shredsToRows[theShred]
             );
             delete VmMonitor.shredsToRows[theShred];
-            this.numShreds--;
+            VmMonitor.numShreds--;
+
+            // reset graphics state and update play button state
+            if (VmMonitor.numShreds === 0) {
+                await VmMonitor.resetAndUpdatePlayButton();
+            }
         }
     }
 
+    /**
+     * Remove all tracked shred rows and reset ChuGL state
+     */
+    static async clearAllShredRows() {
+        // Always reset (even with no tracked rows) so untracked scenes stop too
+        const shredIds = Object.keys(VmMonitor.shredsToRows).map(Number);
+        for (const id of shredIds) {
+            VmMonitor.shredsToRows[id]?.parentNode?.removeChild(
+                VmMonitor.shredsToRows[id]
+            );
+            delete VmMonitor.shredsToRows[id];
+        }
+        VmMonitor.numShreds = 0;
+        await VmMonitor.resetAndUpdatePlayButton();
+    }
+
+    /**
+     * Keep Play disabled while WebChuGL resets, then re-enable once idle.
+     */
+    private static async resetAndUpdatePlayButton() {
+        if (engineMode === "webchugl") {
+            ChuckBar.playButton.disabled = true;
+            VmMonitor.resetCount++;
+            try {
+                await resetChuGL();
+            } finally {
+                VmMonitor.resetCount--;
+                if (
+                    VmMonitor.numShreds === 0 &&
+                    VmMonitor.resetCount === 0 &&
+                    !ChuckBar.isRunInFlight()
+                ) {
+                    ChuckBar.playButton.disabled = !ChuckBar.running;
+                }
+            }
+        } else {
+            ChuckBar.playButton.disabled = !ChuckBar.running;
+        }
+    }
+
+    static isResetting(): boolean {
+        return VmMonitor.resetCount > 0;
+    }
+
     static getNumShreds(): number {
-        return this.numShreds;
+        return VmMonitor.numShreds;
+    }
+
+    /**
+     * Most recently added tracked shred
+     * @returns shred ID, or 0 if no shreds are tracked
+     */
+    static getLastShred(): number {
+        const shreds = Object.keys(VmMonitor.shredsToRows);
+        return Number(shreds[shreds.length - 1] ?? 0);
     }
 }
 
@@ -184,10 +261,12 @@ export class ChuckNow {
         if (isDisplay) {
             // On
             ChuckNow.chuckNowToggle.innerText = "ChucK Time: On";
+            ChuckNow.chuckNowToggle.setAttribute("aria-checked", "true");
             ChuckNow.chuckNowStatus.style.display = "flex";
             ChuckNow.isDisplay = localStorage["chuckNow"] = true;
         } else {
             ChuckNow.chuckNowToggle.innerText = "ChucK Time: Off";
+            ChuckNow.chuckNowToggle.setAttribute("aria-checked", "false");
             ChuckNow.chuckNowStatus.style.display = "none";
             ChuckNow.isDisplay = localStorage["chuckNow"] = false;
         }

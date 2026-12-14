@@ -1,13 +1,17 @@
 import Console from "@/components/outputPanel/console";
 import OutputHeaderToggle from "@components/toggle/outputHeaderToggle";
-import { visual } from "@/host";
+import FullscreenOverlay from "@/components/outputPanel/fullscreenOverlay";
+import { engineMode, visual } from "@/host";
 
 export default class OutputPanelHeader {
     public static consoleContainer: HTMLDivElement;
     public static vmMonitorContainer: HTMLDivElement;
     public static visualizerContainer: HTMLDivElement;
+    public static canvasContainer: HTMLDivElement;
 
     constructor() {
+        const isChuGL = engineMode === "webchugl";
+
         // Setup Output Panel Header Tabs
         // Console
         const consoleButton =
@@ -24,6 +28,26 @@ export default class OutputPanelHeader {
             document.querySelector<HTMLButtonElement>("#visualizerTab")!;
         OutputPanelHeader.visualizerContainer =
             document.querySelector<HTMLDivElement>("#visualizerContainer")!;
+        // Canvas (WebChuGL)
+        const canvasButton =
+            document.querySelector<HTMLButtonElement>("#canvasTab")!;
+        OutputPanelHeader.canvasContainer =
+            document.querySelector<HTMLDivElement>("#canvasContainer")!;
+
+        // Per-panel expand buttons (bottom-right corner of visualizer and canvas)
+        const visualizerFullscreenButton =
+            document.querySelector<HTMLButtonElement>(
+                "#visualizerFullscreenBtn"
+            )!;
+        visualizerFullscreenButton.addEventListener("click", () => {
+            FullscreenOverlay.open("visualizer");
+        });
+
+        const canvasFullscreenButton =
+            document.querySelector<HTMLButtonElement>("#canvasFullscreenBtn")!;
+        canvasFullscreenButton.addEventListener("click", () => {
+            FullscreenOverlay.open("canvas");
+        });
 
         // Build toggles
         new OutputHeaderToggle(
@@ -31,14 +55,24 @@ export default class OutputPanelHeader {
             OutputPanelHeader.consoleContainer,
             true
         );
+        // for now, VM Monitor is hidden in WebChuGL mode
         new OutputHeaderToggle(
             vmMonitorButton,
             OutputPanelHeader.vmMonitorContainer,
-            true
+            true,
+            isChuGL
         );
         new OutputHeaderToggle(
             visualizerButton,
             OutputPanelHeader.visualizerContainer
+        );
+
+        // Canvas: only in WebChuGL mode
+        new OutputHeaderToggle(
+            canvasButton,
+            OutputPanelHeader.canvasContainer,
+            true,
+            !isChuGL
         );
 
         // Recalculate split heights on window resize
