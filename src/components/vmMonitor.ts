@@ -25,6 +25,7 @@ export default class VmMonitor {
     public static vmContainer: HTMLDivElement;
     public static shredTableBody: HTMLTableSectionElement;
     private static numShreds: number = 0;
+    private static resetCount: number = 0;
 
     private static shredsToRows: { [key: number]: HTMLTableRowElement } = {};
 
@@ -151,8 +152,7 @@ export default class VmMonitor {
 
             // reset graphics state and update play button state
             if (VmMonitor.numShreds === 0) {
-                ChuckBar.playButton.disabled = !ChuckBar.running;
-                await resetChuGL();
+                await VmMonitor.resetAndUpdatePlayButton();
             }
         }
     }
@@ -170,8 +170,35 @@ export default class VmMonitor {
             delete VmMonitor.shredsToRows[id];
         }
         VmMonitor.numShreds = 0;
-        ChuckBar.playButton.disabled = !ChuckBar.running;
-        await resetChuGL();
+        await VmMonitor.resetAndUpdatePlayButton();
+    }
+
+    /**
+     * Keep Play disabled while WebChuGL resets, then re-enable once idle.
+     */
+    private static async resetAndUpdatePlayButton() {
+        if (engineMode === "webchugl") {
+            ChuckBar.playButton.disabled = true;
+            VmMonitor.resetCount++;
+            try {
+                await resetChuGL();
+            } finally {
+                VmMonitor.resetCount--;
+                if (
+                    VmMonitor.numShreds === 0 &&
+                    VmMonitor.resetCount === 0 &&
+                    !ChuckBar.isRunInFlight()
+                ) {
+                    ChuckBar.playButton.disabled = !ChuckBar.running;
+                }
+            }
+        } else {
+            ChuckBar.playButton.disabled = !ChuckBar.running;
+        }
+    }
+
+    static isResetting(): boolean {
+        return VmMonitor.resetCount > 0;
     }
 
     static getNumShreds(): number {

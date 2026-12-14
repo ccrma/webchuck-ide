@@ -158,6 +158,14 @@ async function initWebChucK() {
  * Loaded dynamically from the jsDelivr CDN.
  */
 async function initWebChuGL() {
+    // WebChuGL needs WebGPU and SharedArrayBuffer (cross-origin isolation)
+    if (!window.crossOriginIsolated || !("gpu" in navigator)) {
+        const msg =
+            "WebChuGL isn't supported in this browser. Try Chrome or Edge, or switch to WebChucK in Settings.";
+        Console.print(`\x1b[31m[WebChuGL] ${msg}\x1b[0m`);
+        throw new Error(msg);
+    }
+
     // TS can't resolve an https:// URL import, but Vite and the browser
     // handle it natively (see /* @vite-ignore */ below).
     let ChuGL: any;
@@ -169,9 +177,8 @@ async function initWebChuGL() {
         ChuGL = mod.default;
     } catch (error) {
         Console.print(
-            "\x1b[31m[WebChuGL] CDN unreachable (https://cdn.jsdelivr.net/npm/webchugl/+esm). Check your network, or switch to WebChucK in Settings.\x1b[0m"
+            "\x1b[31m[WebChuGL] Couldn't load WebChuGL. Check your network, or switch to WebChucK in Settings.\x1b[0m"
         );
-        console.error("[WebChuGL] Failed to load from CDN", error);
         throw error;
     }
 
@@ -180,20 +187,69 @@ async function initWebChuGL() {
     // Collect chugin URLs for ChuGL config
     const chugins: string[] = loadWebChugins("webchugl");
 
-    const ck = await ChuGL.init({
-        canvas,
-        chugins,
-        serviceWorker: false // COOP/COEP headers provided by server
-    });
+    let initError: string | null = null;
+    const onError = (msg: string) => {
+        initError = msg;
+        console.error("[WebChuGL]", msg);
+    };
 
-    if (!ck) {
+    let ck: any = null;
+    try {
+        ck = await ChuGL.init({
+            canvas,
+            chugins,
+            serviceWorker: false, // COOP/COEP headers provided by server
+            onError
+        });
+    } catch (error) {
+        initError = (error as Error).message || String(error);
+        console.error("[WebChuGL] Init threw", error);
+    }
+
+    // Init resolves with no audioContext on failure (e.g. a chugin fetch
+    // fails), so retry without chugins
+    if ((!ck || !ck.audioContext) && chugins.length > 0) {
         Console.print(
-            "\x1b[31m[WebChuGL] WebGPU is not supported in this browser. Try Chrome 113+ or Edge 113+, or switch to WebChucK in Settings.\x1b[0m"
+            "\x1b[33m[WebChuGL] Couldn't load chugins; starting without them...\x1b[0m"
         );
-        console.error("[WebChuGL] Init returned null");
-        throw new Error(
-            "WebGPU is not supported in this browser. Please try Chrome 113+ or Edge 113+."
+        console.warn(
+            "[WebChuGL] Init failed with chugins, retrying without chugins:",
+            initError
         );
+        // destroy() is only safe after a full init
+        if (ck?.isReady) {
+            try {
+                ck.destroy?.();
+            } catch {
+                // ignore
+            }
+        }
+        initError = null;
+        try {
+            ck = await ChuGL.init({
+                canvas,
+                chugins: [],
+                serviceWorker: false,
+                onError
+            });
+        } catch (error) {
+            ck = null;
+            initError = (error as Error).message || String(error);
+            console.error("[WebChuGL] Retry without chugins threw", error);
+        }
+    }
+
+    if (!ck || !ck.audioContext) {
+        if (ck?.isReady) {
+            try {
+                ck.destroy?.();
+            } catch {
+                // ignore
+            }
+        }
+        const msg = `${initError ?? "Failed to start"}. Switch to WebChucK in Settings if the problem persists.`;
+        Console.print(`\x1b[31m[WebChuGL] ${msg}\x1b[0m`);
+        throw new Error(msg);
     }
 
     theChuck = new WebChuGLAdapter(ck);
@@ -212,7 +268,7 @@ async function initWebChuGL() {
  * doesn't leak into the next program.
  */
 export async function resetChuGL(): Promise<void> {
-    if (engineMode !== "webchugl") return;
+    if (engineMode !== "webchugl" || !theChuck) return;
 
     await theChuck.rawRuntime.reset();
 }
@@ -256,9 +312,11 @@ export async function startChuck() {
         chuckVersion = value;
         Console.print("chuck version: " + value);
     });
-    Console.print(
-        "number of channels: " + audioContext.destination.maxChannelCount
-    );
+    const numChannels =
+        engineMode === "webchugl"
+            ? (theChuck.inputNode?.channelCount ?? 2)
+            : audioContext.destination.maxChannelCount;
+    Console.print("number of channels: " + numChannels);
 
     setInterval(updateChuckNow, 50);
 

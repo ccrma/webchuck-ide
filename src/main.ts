@@ -105,7 +105,11 @@ class Main {
 
         // Init WebChucK
         window.addEventListener("load", async () => {
-            await initChuck();
+            try {
+                await initChuck();
+            } catch (err) {
+                console.error("Failed to initialize ChucK engine", err);
+            }
         });
     }
 

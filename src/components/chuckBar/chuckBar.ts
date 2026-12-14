@@ -48,6 +48,11 @@ export default class ChuckBar {
     public static recordButton: HTMLButtonElement;
 
     public static running: boolean = false;
+    private static runInFlight: boolean = false;
+
+    static isRunInFlight(): boolean {
+        return ChuckBar.runInFlight;
+    }
 
     constructor() {
         // Connect all buttons
@@ -147,26 +152,64 @@ export default class ChuckBar {
             return;
         }
 
-        if (engineMode === "webchugl" && VmMonitor.getNumShreds() > 0) {
+        if (!theChuck) {
             return;
         }
 
-        theChuck?.runCode(Editor.getEditorCode()).then(
+        if (
+            engineMode === "webchugl" &&
+            (ChuckBar.runInFlight ||
+                VmMonitor.isResetting() ||
+                VmMonitor.getNumShreds() > 0)
+        ) {
+            return;
+        }
+
+        if (engineMode === "webchugl") {
+            ChuckBar.runInFlight = true;
+            ChuckBar.playButton.disabled = true;
+        }
+
+        theChuck.runCode(Editor.getEditorCode()).then(
             // Success
             (shredID: number) => {
+                ChuckBar.runInFlight = false;
                 VmMonitor.addShredRow(shredID);
                 Console.print(
                     "[chuck]: \x1b[32m" +
                         `(VM) sporking incoming shred: ${shredID} (compiled.code)...\x1b[0m`
                 );
             },
-            () => {} // Failure, do nothing
+            // Failure (ChucK prints diagnostics to Console)
+            () => {
+                ChuckBar.runInFlight = false;
+                if (
+                    engineMode === "webchugl" &&
+                    VmMonitor.getNumShreds() === 0 &&
+                    !VmMonitor.isResetting() &&
+                    ChuckBar.running
+                ) {
+                    ChuckBar.playButton.disabled = false;
+                }
+            }
         );
     }
 
     static async replaceCode() {
+        const activeFile = ProjectSystem.activeFile;
+        const filename = activeFile?.getFilename() ?? "";
+
+        if (filename.endsWith(".js")) {
+            Console.print(`[js] running ${filename}...`);
+            runJsCode(Editor.getEditorCode(), filename);
+            return;
+        }
+
         if (engineMode === "webchugl") {
-            await ChuckBar.removeCode();
+            if (ChuckBar.runInFlight || VmMonitor.isResetting()) {
+                return;
+            }
+            await ChuckBar.removeCode(false);
             ChuckBar.runEditorCode();
             return;
         }
@@ -181,12 +224,12 @@ export default class ChuckBar {
         );
     }
 
-    static removeCode() {
+    static removeCode(stopRecorder: boolean = true) {
         // Dropping the shred row resets the ChuGL VM, which is what stops the
         // scene's parent shred and everything it sporked
         if (engineMode === "webchugl") {
             return VmMonitor.clearAllShredRows().then(() => {
-                if (Recorder.state === RecordState.recording) {
+                if (stopRecorder && Recorder.state === RecordState.recording) {
                     Recorder.stopRecording();
                 }
             });
@@ -198,6 +241,7 @@ export default class ChuckBar {
                 VmMonitor.removeShredRow(shredID);
                 // Also stop recording if no shreds
                 if (
+                    stopRecorder &&
                     Recorder.state === RecordState.recording &&
                     VmMonitor.getNumShreds() === 0
                 ) {
