@@ -48,8 +48,32 @@ export default class Dropdown {
 
         // Close dropdown when focus leaves the container
         this.container.addEventListener("focusout", (event: FocusEvent) => {
-            if (!this.container.contains(event.relatedTarget as Node)) {
+            if (
+                event.relatedTarget &&
+                !this.container.contains(event.relatedTarget as Node)
+            ) {
+                setTimeout(() => {
+                    if (!this.container.contains(document.activeElement)) {
+                        this.close();
+                    }
+                });
+            }
+        });
+
+        // conditionally close dropdown when a menu item is clicked
+        this.dropdown.addEventListener("click", (event: MouseEvent) => {
+            const target = event.target as HTMLElement;
+            const item = target.closest("button, a");
+            if (
+                item &&
+                !item.classList.contains("nestedDropdownButton") &&
+                item.getAttribute("role") !== "menuitemcheckbox"
+            ) {
                 this.close();
+                // Avoid stealing focus back if the clicked item opened a dialog
+                if (!document.querySelector("dialog[open]")) {
+                    this.button.focus();
+                }
             }
         });
 
@@ -63,8 +87,11 @@ export default class Dropdown {
                 event.preventDefault();
                 const items = Array.from(
                     this.dropdown.querySelectorAll<HTMLElement>(
-                        '[role="menuitem"]'
+                        '[role^="menuitem"]'
                     )
+                ).filter(
+                    (el) =>
+                        !el.hasAttribute("disabled") && el.offsetParent !== null
                 );
                 if (items.length === 0) return;
                 const current = document.activeElement as HTMLElement;

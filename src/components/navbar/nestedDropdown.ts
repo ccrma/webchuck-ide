@@ -54,7 +54,19 @@ export default class NestedDropdown {
 
         // Close dropdown when focus leaves the container
         this.container.addEventListener("focusout", (event: FocusEvent) => {
-            if (!this.container.contains(event.relatedTarget as Node)) {
+            if (
+                event.relatedTarget &&
+                !this.container.contains(event.relatedTarget as Node)
+            ) {
+                this.close();
+            }
+        });
+
+        // Close dropdown when a menu item is clicked
+        this.dropdown.addEventListener("click", (event: MouseEvent) => {
+            const target = event.target as HTMLElement;
+            const item = target.closest("button, a");
+            if (item && !item.classList.contains("nestedDropdownButton")) {
                 this.close();
             }
         });
@@ -107,9 +119,11 @@ export default class NestedDropdown {
         const li = document.createElement("li");
         li.id = id + "Container";
         li.classList.add("relative");
+        li.setAttribute("role", "none");
         const button = document.createElement("button");
         button.id = id + "Button";
         button.type = "button";
+        button.setAttribute("role", "menuitem");
         button.classList.add("dropdownItem", "nestedDropdownButton");
         button.innerText = name;
         button.innerHTML += `<svg class="w-2.5 h-2.5 ml-3 rtl:rotate-180" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 6 10"> <path stroke="currentColor" stroke-linecap="" stroke-linejoin="round" stroke-width="1.5" d="m1 9 4-4-4-4"/> </svg>`;
@@ -117,6 +131,8 @@ export default class NestedDropdown {
         div.id = id + "Dropdown";
         div.classList.add("nestedDropdown", "w-48", "hidden");
         const ul = document.createElement("ul");
+        ul.setAttribute("role", "menu");
+        ul.setAttribute("aria-labelledby", button.id);
         ul.classList.add(
             "py-2",
             "text-base",
