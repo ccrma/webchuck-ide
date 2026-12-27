@@ -42,5 +42,9 @@
     },
     "overrides": {
         "dompurify": "^3.4.0"
+    },
+    "allowScripts": {
+        "chromedriver@154.0.1": true,
+        "fsevents@2.3.3": true
     }
 }
