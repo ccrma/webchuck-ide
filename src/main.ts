@@ -1,10 +1,10 @@
-//-------------------------------------------------------------------
+//------------------------------------------------------------------------------
 // title: Main
 // desc: Main entry point for WebChucK IDE
 //       All component are imported and initialized here
 // author: terry feng
 // date: August 2023
-//-------------------------------------------------------------------
+//------------------------------------------------------------------------------
 
 import AnnouncementBanner from "@/components/navbar/announcementBanner";
 import NavBar from "@/components/navbar/navbar";

@@ -1,3 +1,11 @@
+//------------------------------------------------------------------------------
+// title: AnnouncementBanner
+// desc:  Dismissible top announcement banner versioned via localStorage
+//
+// author: terry feng
+// date:   April 2026
+//------------------------------------------------------------------------------
+
 /**
  * AnnouncementBanner class
  *

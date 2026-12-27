@@ -1,11 +1,11 @@
-//---------------------------------------------------------
+//------------------------------------------------------------------------------
 // title: Output Header Toggle
 // desc: Define functionality for Output Panel Toggles
 //       Hide or show the Console and Visualizer Container
 //
 // author: terry feng
 // date:   December 2023
-//---------------------------------------------------------
+//------------------------------------------------------------------------------
 import OutputPanelHeader from "@/components/outputPanel/outputPanelHeader";
 import {
     ACCENT_COLOR_CLASS,

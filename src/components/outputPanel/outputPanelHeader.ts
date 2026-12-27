@@ -1,3 +1,11 @@
+//------------------------------------------------------------------------------
+// title: Output Panel Header
+// desc:  Tab header and panel switching for the Output Panel (VM, Canvas, Visualizer)
+//
+// author: terry feng
+// date:   September 2023
+//------------------------------------------------------------------------------
+
 import Console from "@/components/outputPanel/console";
 import OutputHeaderToggle from "@components/toggle/outputHeaderToggle";
 import FullscreenOverlay from "@/components/outputPanel/fullscreenOverlay";

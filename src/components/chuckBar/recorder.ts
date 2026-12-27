@@ -1,4 +1,4 @@
-//--------------------------------------------------------
+//------------------------------------------------------------------------------
 // title: Recorder
 // desc:  Recording audio from ChucK VM with a simple button
 //        - when no shreds, arm recorder waiting for addShred (play)
@@ -8,7 +8,7 @@
 //
 // author: terry feng (tzfeng@ccrma.stanford.edu)
 // date: April 2024
-//--------------------------------------------------------
+//------------------------------------------------------------------------------
 
 import Console from "@components/outputPanel/console";
 import ProjectSystem from "@components/fileExplorer/projectSystem";

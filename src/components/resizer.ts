@@ -1,3 +1,11 @@
+//------------------------------------------------------------------------------
+// title: Resizer
+// desc:  Pointer and keyboard-accessible grid splitter for IDE panels
+//
+// author: terry feng
+// date:   September 2023
+//------------------------------------------------------------------------------
+
 import {
     AppLayoutConstants,
     setAppColumnWidths,

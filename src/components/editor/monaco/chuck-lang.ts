@@ -1,3 +1,11 @@
+//------------------------------------------------------------------------------
+// title: ChucK Language Definition
+// desc:  Monarch syntax tokenizer, hover docs, and completions for ChucK/ChuGL
+//
+// author: terry feng
+// date:   October 2024
+//------------------------------------------------------------------------------
+
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 
 import { monaco } from "./monacoLite";

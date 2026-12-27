@@ -1,9 +1,9 @@
-//--------------------------------------------------------------------
+//------------------------------------------------------------------------------
 // title: Find in Project
 // desc:  Search across all plaintext files in the project.
 //        Results are displayed in the file explorer panel and
 //        clicking a match navigates to the corresponding line.
-//--------------------------------------------------------------------
+//------------------------------------------------------------------------------
 
 import ProjectSystem from "./projectSystem";
 import Editor from "@/components/editor/monaco/editor";

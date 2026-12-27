@@ -1,3 +1,11 @@
+//------------------------------------------------------------------------------
+// title: ChucK Modules
+// desc:  Built-in ChucK and ChuGL UGens, classes, and libraries for Monaco
+//
+// author: terry feng
+// date:   April 2023
+//------------------------------------------------------------------------------
+
 const chuck_modules = [
     "Gain",
     "Noise",

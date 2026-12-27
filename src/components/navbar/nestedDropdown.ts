@@ -1,3 +1,11 @@
+//------------------------------------------------------------------------------
+// title: NestedDropdown
+// desc:  Multi-level nested dropdown menu widget
+//
+// author: terry feng
+// date:   January 2024
+//------------------------------------------------------------------------------
+
 let currentNestedDropdown: NestedDropdown | null = null;
 
 /**

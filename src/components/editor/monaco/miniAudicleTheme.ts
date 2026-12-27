@@ -1,3 +1,11 @@
+//------------------------------------------------------------------------------
+// title: miniAudicle Theme
+// desc:  Light and dark Monaco editor themes inspired by miniAudicle
+//
+// author: terry feng
+// date:   April 2023
+//------------------------------------------------------------------------------
+
 import type { monaco } from "./monacoLite";
 
 const miniAudicleLight: monaco.editor.IStandaloneThemeData = {

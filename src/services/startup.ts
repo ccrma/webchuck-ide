@@ -1,3 +1,11 @@
+//------------------------------------------------------------------------------
+// title: Startup
+// desc:  Initialize startup project from URL parameters, autosave, or default
+//
+// author: terry feng
+// date:   April 2026
+//------------------------------------------------------------------------------
+
 import Console from "@/components/outputPanel/console";
 import ProjectSystem, {
     loadChuckFileFromURL,

@@ -1,11 +1,11 @@
-//------------------------------------------------------------------
+//------------------------------------------------------------------------------
 // title: Editor
 // desc:  Monaco editor and functionality for WebChucK IDE
 //        Depends on all files in the editor folder
 //
 // author: terry feng
 // date:   May 2023
-//------------------------------------------------------------------
+//------------------------------------------------------------------------------
 
 import ChuckBar from "@/components/chuckBar/chuckBar";
 

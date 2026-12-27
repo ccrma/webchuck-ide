@@ -1,11 +1,11 @@
-//---------------------------------------------------------
+//------------------------------------------------------------------------------
 // title: Auto Generated GUI
 // desc:  Auto generate interactive GUI from ChucK code
 //        to control global events and floats
 //
 // author: terry feng (adapted from original code by celeste betancur)
 // date:   March 2024
-//---------------------------------------------------------
+//------------------------------------------------------------------------------
 
 import Editor from "@/components/editor/monaco/editor";
 import EventButton from "./eventButton";

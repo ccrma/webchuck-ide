@@ -1,3 +1,11 @@
+//------------------------------------------------------------------------------
+// title: HID Panel
+// desc:  Keyboard and mouse HID input monitoring panel for WebChucK
+//
+// author: terry feng
+// date:   January 2024
+//------------------------------------------------------------------------------
+
 import { HID } from "webchuck";
 import ButtonToggle from "@/components/toggle/buttonToggle";
 import InputMonitor from "./inputMonitor";

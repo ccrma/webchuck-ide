@@ -1,10 +1,10 @@
-//-----------------------------------------------------------
+//------------------------------------------------------------------------------
 // title: FpsCounter
 // desc:  FPS overlay for ChuGL canvas.
 //
 // author: ben hoang
 // date:   February 2026
-//-----------------------------------------------------------
+//------------------------------------------------------------------------------
 
 import { engineMode, theChuck } from "@/host";
 import ChuckBar from "@/components/chuckBar/chuckBar";

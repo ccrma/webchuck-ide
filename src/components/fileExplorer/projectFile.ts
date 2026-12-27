@@ -1,10 +1,10 @@
-//------------------------------------------------------------------
+//------------------------------------------------------------------------------
 // title: Project File
 // desc:  Logic handling for Project Files
 //
 // author: terry Feng
 // date:   January 2024
-//------------------------------------------------------------------
+//------------------------------------------------------------------------------
 
 import { isPlaintextFile } from "@/utils/fileLoader";
 import Editor from "@/components/editor/monaco/editor";

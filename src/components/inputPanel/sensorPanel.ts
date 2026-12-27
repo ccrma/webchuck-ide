@@ -1,3 +1,11 @@
+//------------------------------------------------------------------------------
+// title: Sensor Panel
+// desc:  Mobile gyroscope and accelerometer sensor panel for WebChucK
+//
+// author: terry feng
+// date:   October 2024
+//------------------------------------------------------------------------------
+
 import { Gyro, Accel } from "webchuck";
 import ButtonToggle from "@/components/toggle/buttonToggle";
 import InputMonitor from "./inputMonitor";

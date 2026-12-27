@@ -1,11 +1,11 @@
-//---------------------------------------------------------
+//------------------------------------------------------------------------------
 // title: Input Header Toggle
 // desc: Define functionality for Input Panel Toggles
 //       Hide or show the Input Panel and the GUI/HID interface
 //
 // author: terry feng
 // date:   January 2024
-//---------------------------------------------------------
+//------------------------------------------------------------------------------
 import {
     ACCENT_COLOR_CLASS,
     DARK_HOVER_COLOR_CLASS,

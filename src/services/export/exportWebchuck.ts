@@ -1,3 +1,11 @@
+//------------------------------------------------------------------------------
+// title: Export WebChucK
+// desc:  Export project files to a standalone WebChucK web app (.zip)
+//
+// author: terry feng
+// date:   October 2023
+//------------------------------------------------------------------------------
+
 import ProjectSystem from "@/components/fileExplorer/projectSystem";
 import Editor from "@/components/editor/monaco/editor";
 import { engineMode } from "@/host";

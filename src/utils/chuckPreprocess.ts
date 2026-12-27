@@ -1,11 +1,11 @@
-//-------------------------------------------------
+//------------------------------------------------------------------------------
 // title: ChucK Preprocess
 // desc:  Preprocess ChucK code string for specific globals
 //        and keywords
 //
 // author: terry feng
 // date:   January 2024
-//-------------------------------------------------
+//------------------------------------------------------------------------------
 
 export interface ChuckGlobals {
     Event: string[];

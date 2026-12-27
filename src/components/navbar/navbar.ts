@@ -1,10 +1,10 @@
-//-------------------------------------------------------
+//------------------------------------------------------------------------------
 // title: WebChucK IDE Navbar
 // desc:  Dropdowns and basic configuration functionality
 //
 // author: terry feng
 // date:   August 2023
-//-------------------------------------------------------
+//------------------------------------------------------------------------------
 
 import Dropdown from "@/components/navbar/dropdown";
 import NestedDropdown from "./nestedDropdown";

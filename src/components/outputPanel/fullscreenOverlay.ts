@@ -1,4 +1,4 @@
-//-----------------------------------------------------------
+//------------------------------------------------------------------------------
 // title: FullscreenOverlay
 // desc:  Fullscreen overlay for expanding visualizer or ChuGL
 //        canvas to fill the viewport, with floating toolbar
@@ -6,7 +6,7 @@
 //
 // author: ben hoang
 // date:   February 2026
-//-----------------------------------------------------------
+//------------------------------------------------------------------------------
 
 import { visual } from "@/host";
 import Console from "@/components/outputPanel/console";

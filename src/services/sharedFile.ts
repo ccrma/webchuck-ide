@@ -1,3 +1,11 @@
+//------------------------------------------------------------------------------
+// title: SharedFile
+// desc:  Compress and decompress project files for shareable URLs via pako
+//
+// author: terry feng
+// date:   April 2026
+//------------------------------------------------------------------------------
+
 import pako from "pako";
 
 /**

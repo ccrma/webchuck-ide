@@ -1,10 +1,10 @@
-//--------------------------------------------------------------------
+//------------------------------------------------------------------------------
 // title: Theme
 // desc:  Handles the dark mode toggle and color scheme
 //
 // author: terry feng
 // date:   August 2023
-//--------------------------------------------------------------------
+//------------------------------------------------------------------------------
 
 import Console from "@/components/outputPanel/console";
 import GUI from "@/components/inputPanel/gui/gui";

@@ -1,3 +1,11 @@
+//------------------------------------------------------------------------------
+// title: Dropdown
+// desc:  Accessible navbar dropdown menu widget
+//
+// author: terry feng
+// date:   August 2023
+//------------------------------------------------------------------------------
+
 import NavBar from "./navbar";
 
 // Keep track of current open dropdown

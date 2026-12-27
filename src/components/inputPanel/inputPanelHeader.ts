@@ -1,3 +1,11 @@
+//------------------------------------------------------------------------------
+// title: Input Panel Header
+// desc:  Tab header and panel switching for the Input Panel (GUI, HID, Sensors)
+//
+// author: terry feng
+// date:   January 2024
+//------------------------------------------------------------------------------
+
 import InputHeaderToggle from "@components/toggle/inputHeaderToggle";
 import GUI from "@/components/inputPanel/gui/gui";
 import { openInputPanel } from "@/utils/appLayout";

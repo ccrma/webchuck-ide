@@ -1,4 +1,4 @@
-//--------------------------------------------------------
+//------------------------------------------------------------------------------
 // title: Host (Web Audio)
 // desc:  Audio Host for WebChucK IDE, managing everything
 //        related to Web Audio API
@@ -9,7 +9,7 @@
 //
 // author: terry feng
 // date:   August 2023
-//--------------------------------------------------------
+//------------------------------------------------------------------------------
 
 import { Chuck, HID, Gyro, Accel } from "webchuck";
 import { calculateDisplayDigits } from "@utils/time";

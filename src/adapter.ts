@@ -1,10 +1,10 @@
-//-----------------------------------------------------------
+//------------------------------------------------------------------------------
 // title: ChucK Adapter
 // desc:  Thin adapter layer unifying WebChucK and WebChuGL
 //        runtime APIs. Since the runtime APIs mostly match,
 //        only init-time and structural differences are
 //        handled here.
-//-----------------------------------------------------------
+//------------------------------------------------------------------------------
 
 import type { Chuck } from "webchuck";
 import type { EngineMode } from "@/components/settings";

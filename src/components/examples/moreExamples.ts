@@ -1,4 +1,4 @@
-//-----------------------------------------------
+//------------------------------------------------------------------------------
 // title: More Examples
 // desc:  Browse all ChucK examples and search
 //        for examples by name/keyword
@@ -8,7 +8,7 @@
 //
 // author: terry feng
 // date:   Janurary 2024
-//-----------------------------------------------
+//------------------------------------------------------------------------------
 import ProjectSystem from "@/components/fileExplorer/projectSystem";
 import Examples from "./examples";
 import DropdownElement from "../navbar/dropdownElement";

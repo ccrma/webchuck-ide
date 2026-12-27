@@ -1,11 +1,11 @@
-//---------------------------------------------------
+//------------------------------------------------------------------------------
 // title: VmMonitor + ChuckNow
 // desc:  Monitor for Chuck Virtual Machine
 //        Displays ChucK Now VM time, and shred table
 //
 // author: terry feng
 // date:   September 2023
-//---------------------------------------------------
+//------------------------------------------------------------------------------
 
 import {
     getChuckNow,

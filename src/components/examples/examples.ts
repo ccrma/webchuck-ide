@@ -1,11 +1,11 @@
-//----------------------------------------------------------------------
+//------------------------------------------------------------------------------
 // title: examples
 // desc: basic examples dropdown in navbar
 //       loads examples from public/examples
 //
 // author: terry feng
 // date:   August 2023
-//----------------------------------------------------------------------
+//------------------------------------------------------------------------------
 
 import DropdownElement from "@/components/navbar/dropdownElement";
 import NestedDropdown from "@/components/navbar/nestedDropdown";

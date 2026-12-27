@@ -1,3 +1,11 @@
+//------------------------------------------------------------------------------
+// title: Export ChucK
+// desc:  Export active .ck file or multi-file project as a .zip archive
+//
+// author: terry feng
+// date:   January 2024
+//------------------------------------------------------------------------------
+
 import NavBar from "@/components/navbar/navbar";
 import ProjectSystem from "@/components/fileExplorer/projectSystem";
 

@@ -1,10 +1,10 @@
-//--------------------------------------------------------------------
+//------------------------------------------------------------------------------
 // title: Export WebChuGL
 // desc:  Export project files to a standalone WebChuGL web app (.zip)
 //
 // author: terry feng
 // date:   November 2026
-//--------------------------------------------------------------------
+//------------------------------------------------------------------------------
 
 import ProjectSystem from "@/components/fileExplorer/projectSystem";
 import Editor from "@/components/editor/monaco/editor";

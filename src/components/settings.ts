@@ -1,11 +1,11 @@
-//---------------------------------------------------
+//------------------------------------------------------------------------------
 // title: Settings
 // desc:  IDE settings modal for ChucK version
 //        and engine mode (WebChucK vs WebChuGL)
 //
 // author: terry feng
 // date:   April 2024
-//---------------------------------------------------
+//------------------------------------------------------------------------------
 
 import { selectChuckSrc } from "@/host";
 import { parseURLParams } from "@/services/urlParamParser";

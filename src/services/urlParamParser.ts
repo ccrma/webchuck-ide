@@ -1,3 +1,11 @@
+//------------------------------------------------------------------------------
+// title: URL Parameter Parser
+// desc:  Parse and generate IDE startup URL query parameters
+//
+// author: terry feng
+// date:   March 2024
+//------------------------------------------------------------------------------
+
 /**
  * Interface for URL parameter parsing
  */

@@ -1,4 +1,4 @@
-//--------------------------------------------------
+//------------------------------------------------------------------------------
 // title: Visualizer
 // desc:  Audio visualizer for WebChucK output
 //        Uses Web Audio API's AnalyzerNode
@@ -6,7 +6,7 @@
 //
 // author: terry feng (original from celeste betancur)
 // date:   November 2023
-//--------------------------------------------------
+//------------------------------------------------------------------------------
 
 import { getColorScheme } from "@/utils/theme";
 

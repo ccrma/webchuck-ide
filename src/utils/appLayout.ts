@@ -1,4 +1,4 @@
-//------------------------------------------------------------
+//------------------------------------------------------------------------------
 // title: App Layout
 // desc:  Handles the responsive layout of the app
 //        Allows the resizing of adjacent <div> elements (right-left or top-bottom)
@@ -10,7 +10,7 @@
 //
 // author: terry feng
 // date:   September 2023
-//------------------------------------------------------------
+//------------------------------------------------------------------------------
 
 import Editor from "@/components/editor/monaco/editor";
 import Resizer from "@/components/resizer";

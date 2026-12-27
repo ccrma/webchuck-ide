@@ -1,3 +1,11 @@
+//------------------------------------------------------------------------------
+// title: ShareModal
+// desc:  Share project modal and compressed URL generator
+//
+// author: terry feng
+// date:   April 2026
+//------------------------------------------------------------------------------
+
 import ProjectSystem from "@/components/fileExplorer/projectSystem";
 import Editor from "../editor/monaco/editor";
 import ProjectFile from "../fileExplorer/projectFile";
